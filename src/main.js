@@ -5,15 +5,32 @@ import { VehicleManager } from './vehicles/vehicleManager.js';
 import { DayNight } from './environment/dayNight.js';
 import { SherenVogueShop } from './shop/sherenvogueShop.js';
 import { SoundManager } from './audio/soundManager.js';
+import { InputManager } from './controls/InputManager.js';
+import { Joystick } from './controls/Joystick.js';
+import { TouchCamera } from './controls/TouchCamera.js';
+import { ThirdPersonCamera } from './camera/ThirdPersonCamera.js';
+
+const canvas = document.getElementById('game-canvas') || (() => {
+  const el = document.createElement('canvas');
+  el.id = 'game-canvas';
+  document.body.appendChild(el);
+  return el;
+})();
+
+const hudRoot = document.getElementById('hud-root') || (() => {
+  const el = document.createElement('div');
+  el.id = 'hud-root';
+  document.body.appendChild(el);
+  return el;
+})();
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 1500);
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-document.body.appendChild(renderer.domElement);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 
-// গেম মডিউলগুলো লোড করা
+// গেম মডিউলগুলো লোড করা (তোমার আগের কাঠামো অক্ষত)
 const map = new BoguraMap(scene);
 const player = new Player(scene);
 const vehicles = new VehicleManager(scene);
@@ -21,7 +38,33 @@ const dayNight = new DayNight(scene);
 const shop = new SherenVogueShop(scene, 28, 48);
 const sound = new SoundManager();
 
-// অডিও আনলক (প্রথম ক্লিক বা কি-প্রেসে)
+// নতুন মোবাইল/থার্ড-পার্সন কন্ট্রোল (পুরনো ডুপ্লিকেট HUD ও btnBar বাদ)
+const input = new InputManager();
+const joystick = new Joystick(hudRoot, input);
+const touchCamera = new TouchCamera(canvas, input);
+const thirdPersonCam = new ThirdPersonCamera(camera, input, {
+  distance: 9,
+  pitch: 0.34,
+  followSmoothing: 10
+});
+
+// তোমার আগের player.update(keys, map) ও vehicles.drive(..., keys) এর সাথে ব্রিজ
+const keys = {};
+const moveForwardVec = new THREE.Vector3();
+const moveRightVec = new THREE.Vector3();
+const desiredMove = new THREE.Vector3();
+const colliders = Array.isArray(map?.colliders) ? map.colliders : [];
+
+function syncLegacyKeysFromInput() {
+  const { x, y, sprint } = input.getCombinedMove();
+  keys.KeyW = y > 0.2;
+  keys.KeyS = y < -0.2;
+  keys.KeyA = x < -0.2;
+  keys.KeyD = x > 0.2;
+  keys.ShiftLeft = sprint;
+}
+
+// অডিও আনলক
 window.addEventListener('pointerdown', () => sound.unlock(), { once: true });
 window.addEventListener('keydown', () => sound.unlock(), { once: true });
 
@@ -35,7 +78,15 @@ const missions = [
   'চ্যাপ্টার ৪: মহাস্থানগড়ে কবিরকে পরাজিত করো (F চাপো)'
 ];
 
-const keys = {};
+function getNearestVehicle() {
+  if (!player?.mesh) return null;
+  return vehicles?.getNearest ? vehicles.getNearest(player.mesh.position) : null;
+}
+
+function getNearestShopDistance() {
+  if (!player?.mesh || !shop?.position) return Infinity;
+  return player.mesh.position.distanceTo(shop.position);
+}
 
 function toggleVehicle() {
   if (player.inVehicle) {
@@ -45,7 +96,7 @@ function toggleVehicle() {
     sound.stopMusic();
     showToast('গাড়ি থেকে নেমেছো');
   } else {
-    const near = vehicles.getNearest(player.mesh.position);
+    const near = getNearestVehicle();
     if (near) {
       player.inVehicle = near;
       player.mesh.visible = false;
@@ -59,7 +110,8 @@ function toggleVehicle() {
 function triggerFight() {
   sound.unlock();
   sound.playPunch();
-  const distKabir = player.mesh.position.distanceTo(player.kabirMesh.position);
+  const kabirPos = player?.kabirMesh?.position;
+  const distKabir = kabirPos ? player.mesh.position.distanceTo(kabirPos) : Infinity;
   if (distKabir < 8) {
     money += 500000;
     missionStage = Math.min(missionStage + 1, missions.length - 1);
@@ -96,14 +148,7 @@ function handleAction(code) {
   }
 }
 
-window.addEventListener('keydown', (e) => {
-  keys[e.code] = true;
-  handleAction(e.code);
-});
-
-window.addEventListener('keyup', (e) => {
-  keys[e.code] = false;
-});
+input.on('action', ({ code }) => handleAction(code));
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -111,59 +156,85 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-// HUD (বাম পাশের টপ প্যানেল)
+// ক্লিন মিনিমাল HUD (বাম ওপরে)
 const hud = document.createElement('div');
-hud.style.cssText = 'position:fixed;top:12px;left:12px;color:#ffd700;background:rgba(0,0,0,0.78);padding:10px 14px;border:1px solid #d4af37;border-radius:10px;font-family:sans-serif;font-size:12px;z-index:20;max-width:290px;line-height:1.5;';
-document.body.appendChild(hud);
+hud.style.cssText = 'position:fixed;top:calc(var(--safe-top,0px) + 10px);left:calc(var(--safe-left,0px) + 10px);color:#ffd700;background:rgba(9,9,11,0.72);padding:8px 12px;border:1px solid rgba(212,175,55,0.7);border-radius:10px;font-size:12px;z-index:20;max-width:260px;line-height:1.45;pointer-events:none;';
+hudRoot.appendChild(hud);
 
 function updateHUD() {
   hud.innerHTML = `
-    <div style="font-size:14px;font-weight:bold;color:#fff;">BOGURA CITY 3D</div>
-    <div>💰 টাকা: <b style="color:#4ade80;">৳${money.toLocaleString()}</b></div>
-    <div>🎯 ${missions[missionStage]}</div>
-    <div style="font-size:11px;color:#cbd5e1;margin-top:4px;">WASD: হাঁটা/গাড়ি | E: গাড়ি | F: ফাইট | H: হর্ন | O: ড্রেস | R: ঝড় | T: সময় | B: শপ | M: মিশন</div>
+    <div style="font-size:13px;font-weight:700;color:#fff;">BOGURA CITY · SHERENVOGUE</div>
+    <div>💰 ৳${money.toLocaleString()} · 🕒 ${dayNight.hour ?? 10}:00</div>
+    <div style="color:#e2e8f0;">🎯 ${missions[missionStage]}</div>
   `;
 }
 updateHUD();
 
-// মোবাইল ও কুইক অ্যাকশন বাটন (নিচে ডান পাশে)
-const btnBar = document.createElement('div');
-btnBar.style.cssText = 'position:fixed;bottom:14px;right:14px;display:flex;flex-wrap:wrap;gap:6px;max-width:220px;justify-content:flex-end;z-index:25;';
-[
-  { code: 'KeyE', label: '🚗 গাড়ি' },
-  { code: 'KeyF', label: '🥊 ফাইট' },
-  { code: 'KeyH', label: '📢 হর্ন' },
-  { code: 'KeyO', label: '👔 ড্রেস' },
-  { code: 'KeyR', label: '⛈️ ঝড়' },
-  { code: 'KeyB', label: '🛍️ শপ' }
-].forEach(b => {
-  const el = document.createElement('button');
-  el.textContent = b.label;
-  el.style.cssText = 'background:rgba(9,9,11,0.85);color:#ffd700;border:1px solid #d4af37;border-radius:8px;padding:7px 10px;font-size:12px;font-weight:bold;cursor:pointer;';
-  el.onclick = () => handleAction(b.code);
-  btnBar.appendChild(el);
-});
-document.body.appendChild(btnBar);
+// কনটেক্সট-ভিত্তিক অটো বাটন (শুধু কাছের কাজের বাটন দেখাবে)
+const contextBar = document.createElement('div');
+contextBar.style.cssText = 'position:fixed;right:calc(var(--safe-right,0px) + 16px);bottom:calc(var(--safe-bottom,0px) + 28px);display:flex;flex-direction:column;gap:8px;z-index:25;pointer-events:auto;';
+hudRoot.appendChild(contextBar);
+
+const contextButtons = new Map();
+function setContextActions(actions) {
+  const keysWanted = actions.map(a => a.code).join('|');
+  if (contextBar.dataset.signature === keysWanted) return;
+  contextBar.dataset.signature = keysWanted;
+  contextBar.innerHTML = '';
+  contextButtons.clear();
+
+  actions.forEach(({ code, label }) => {
+    const btn = document.createElement('button');
+    btn.textContent = label;
+    btn.style.cssText = 'background:rgba(9,9,11,0.82);color:#ffd700;border:1px solid #d4af37;border-radius:999px;padding:10px 14px;font-size:12px;font-weight:700;touch-action:none;';
+    btn.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      handleAction(code);
+    });
+    contextBar.appendChild(btn);
+    contextButtons.set(code, btn);
+  });
+}
+
+function updateContextButtons(targetPos) {
+  if (player.inVehicle) {
+    setContextActions([
+      { code: 'KeyE', label: '🚗 নামো' },
+      { code: 'KeyH', label: '📢 হর্ন' },
+      { code: 'KeyR', label: '⛈️ আবহাওয়া' }
+    ]);
+    return;
+  }
+
+  const actions = [];
+  if (getNearestVehicle()) actions.push({ code: 'KeyE', label: '🚗 গাড়িতে ওঠো' });
+  if (getNearestShopDistance() < 12) actions.push({ code: 'KeyB', label: '🛍️ শপ' });
+  if (player?.kabirMesh && targetPos.distanceTo(player.kabirMesh.position) < 9) {
+    actions.push({ code: 'KeyF', label: '🥊 ফাইট' });
+  }
+  actions.push({ code: 'KeyO', label: '👔 ড্রেস' });
+  setContextActions(actions);
+}
 
 // Toast নোটিফিকেশন
 const toast = document.createElement('div');
-toast.style.cssText = 'position:fixed;bottom:76px;left:50%;transform:translateX(-50%);background:#000;color:#ffd700;border:1px solid #d4af37;padding:8px 18px;border-radius:20px;font-family:sans-serif;font-size:13px;display:none;z-index:30;text-align:center;';
-document.body.appendChild(toast);
+toast.style.cssText = 'position:fixed;bottom:calc(var(--safe-bottom,0px) + 124px);left:50%;transform:translateX(-50%);background:rgba(9,9,11,0.92);color:#ffd700;border:1px solid #d4af37;padding:7px 16px;border-radius:999px;font-size:12px;display:none;z-index:30;text-align:center;pointer-events:none;';
+hudRoot.appendChild(toast);
 
 function showToast(msg) {
   toast.textContent = msg;
   toast.style.display = 'block';
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => { toast.style.display = 'none'; }, 2400);
+  toast._t = setTimeout(() => { toast.style.display = 'none'; }, 2200);
 }
 
-// SherenVogue Luxury Shop UI
+// SherenVogue Luxury Shop UI (আগের মতোই সচল)
 let activeCharTab = 'rafi';
 let shopOpen = false;
 
 const shopPanel = document.createElement('div');
-shopPanel.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:92%;max-width:440px;max-height:80vh;overflow-y:auto;background:#09090b;color:#f8fafc;border:2px solid #d4af37;border-radius:14px;padding:16px;font-family:sans-serif;display:none;z-index:50;box-shadow:0 0 30px rgba(212,175,55,0.35);';
-document.body.appendChild(shopPanel);
+shopPanel.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:92%;max-width:440px;max-height:80vh;overflow-y:auto;background:#09090b;color:#f8fafc;border:2px solid #d4af37;border-radius:14px;padding:16px;display:none;z-index:50;pointer-events:auto;box-shadow:0 0 30px rgba(212,175,55,0.35);';
+hudRoot.appendChild(shopPanel);
 
 function renderShop() {
   const items = shop.getCatalogFor(activeCharTab);
@@ -229,9 +300,15 @@ function toggleShopUI() {
   if (shopOpen) renderShop();
 }
 
-// মেইন গেম লুপ
-function animate() {
+// একক ডেল্টা-টাইম গেম লুপ
+let lastTime = performance.now();
+
+function animate(now) {
   requestAnimationFrame(animate);
+  const dt = Math.min((now - lastTime) / 1000, 0.05);
+  lastTime = now;
+
+  syncLegacyKeysFromInput();
 
   let targetPos;
   if (player.inVehicle) {
@@ -240,23 +317,40 @@ function animate() {
     player.mesh.position.copy(targetPos);
     sound.updateEngine(true, player.inVehicle.speed);
     sound.startCarRadio();
+    thirdPersonCam.setModeDistance('vehicle');
   } else {
-    player.update(keys, map);
+    const { x, y, sprint } = input.getCombinedMove();
+    const yaw = thirdPersonCam.getYaw();
+
+    moveForwardVec.set(-Math.sin(yaw), 0, -Math.cos(yaw));
+    moveRightVec.set(Math.cos(yaw), 0, -Math.sin(yaw));
+    desiredMove.set(0, 0, 0).addScaledVector(moveForwardVec, y).addScaledVector(moveRightVec, x);
+
+    if (desiredMove.lengthSq() > 0.0001) {
+      desiredMove.normalize();
+      const speed = sprint ? 9.5 : 5.2;
+      player.mesh.position.addScaledVector(desiredMove, speed * dt);
+      player.mesh.rotation.y = Math.atan2(desiredMove.x, desiredMove.z);
+    }
+
+    if (typeof player.update === 'function') {
+      player.update(keys, map);
+    }
+
     targetPos = player.mesh.position;
     sound.updateEngine(false, 0);
+    thirdPersonCam.setModeDistance('foot');
 
-    // মোমোর সাথে পার্কে গেলে রোমান্টিক মিউজিক
     const nearPark = targetPos.z < -260 && targetPos.z > -350;
     if (nearPark) sound.startRomanticMusic();
     else sound.stopMusic();
   }
 
   dayNight.update(targetPos);
-
-  camera.position.lerp(new THREE.Vector3(targetPos.x, targetPos.y + 10, targetPos.z + 18), 0.1);
-  camera.lookAt(targetPos.x, targetPos.y + 2, targetPos.z);
+  updateContextButtons(targetPos);
+  thirdPersonCam.update(dt, targetPos, colliders);
 
   renderer.render(scene, camera);
 }
 
-animate();
+requestAnimationFrame(animate);
