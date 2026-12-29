@@ -3,179 +3,164 @@ import { BoguraMap } from './map/map.js';
 import { Player } from './character/player.js';
 import { VehicleManager } from './vehicles/vehicleManager.js';
 import { DayNight } from './environment/dayNight.js';
+import { SherenVogueShop } from './shop/sherenvogueShop.js';
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x87ceeb);
-scene.fog = new THREE.Fog(0x87ceeb, 180, 900);
-
-const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.5, 1600);
+const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 1500);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 document.body.appendChild(renderer.domElement);
 
-const dayNight = new DayNight(scene);
 const map = new BoguraMap(scene);
 const player = new Player(scene);
-const vehicleMgr = new VehicleManager(scene);
+const vehicles = new VehicleManager(scene);
+const dayNight = new DayNight(scene);
+const shop = new SherenVogueShop(scene, 28, 48);
 
 const keys = {};
-let joystickVector = { x: 0, y: 0 };
-let isSprinting = false;
-
-// Free Fire Joystick Logic
-const joystickContainer = document.getElementById('joystick-container');
-const joystickKnob = document.getElementById('joystick-knob');
-let touchId = null;
-
-joystickContainer.addEventListener('touchstart', e => {
-  if (touchId !== null) return;
-  const touch = e.changedTouches[0];
-  touchId = touch.identifier;
-});
-
-window.addEventListener('touchmove', e => {
-  for (let i = 0; i < e.touches.length; i++) {
-    const t = e.touches[i];
-    if (t.identifier === touchId) {
-      const rect = joystickContainer.getBoundingClientRect();
-      const centerX = rect.left + rect.width / 2;
-      const centerY = rect.top + rect.height / 2;
-      let dx = t.clientX - centerX;
-      let dy = t.clientY - centerY;
-      const dist = Math.hypot(dx, dy);
-      const maxDist = rect.width / 2;
-
-      if (dist > maxDist) {
-        dx = (dx / dist) * maxDist;
-        dy = (dy / dist) * maxDist;
-      }
-      joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
-      joystickVector.x = dx / maxDist;
-      joystickVector.y = dy / maxDist;
-    }
-  }
-});
-
-window.addEventListener('touchend', e => {
-  for (let i = 0; i < e.changedTouches.length; i++) {
-    if (e.changedTouches[i].identifier === touchId) {
-      touchId = null;
-      joystickKnob.style.transform = 'translate(0px, 0px)';
-      joystickVector = { x: 0, y: 0 };
-    }
-  }
-});
-
-// Touch Action Button Events
-document.getElementById('btn-sprint').addEventListener('touchstart', () => {
-  isSprinting = !isSprinting;
-  document.getElementById('btn-sprint').style.borderColor = isSprinting ? '#00ffcc' : 'rgba(255, 204, 0, 0.8)';
-});
-document.getElementById('btn-jump').addEventListener('touchstart', () => { keys['Space'] = true; });
-document.getElementById('btn-jump').addEventListener('touchend', () => { keys['Space'] = false; });
-document.getElementById('btn-drive').addEventListener('touchstart', toggleVehicle);
-document.getElementById('btn-interact').addEventListener('touchstart', interactWithBuilding);
-document.getElementById('btn-crouch').addEventListener('touchstart', () => { keys['KeyC'] = !keys['KeyC']; });
-
-function toggleVehicle() {
-  if (player.inVehicle) {
-    player.mesh.visible = true;
-    player.mesh.position.copy(player.inVehicle.mesh.position).x += 3.5;
-    player.inVehicle = null;
-  } else {
-    const v = vehicleMgr.getNearest(player.mesh.position);
-    if (v) {
-      player.inVehicle = v;
-      player.mesh.visible = false;
-    }
-  }
-}
-
-function interactWithBuilding() {
-  const targetPos = player.mesh.position;
-  const inBld = map.checkBuildingAt(targetPos.x, targetPos.z);
-  if (inBld) {
-    alert(`আপনি প্রবেশ করেছেন: ${inBld.name}`);
-  }
-}
-
-// PC Controls (Fallback)
-window.addEventListener('keydown', e => {
+window.addEventListener('keydown', (e) => {
   keys[e.code] = true;
-  if (e.code === 'KeyE') toggleVehicle();
-  if (e.code === 'KeyF') interactWithBuilding();
-  if (e.code === 'KeyT') dayNight.advanceHour(3);
-});
-window.addEventListener('keyup', e => (keys[e.code] = false));
 
-const statusEl = document.getElementById('status');
-const promptEl = document.getElementById('prompt');
-
-function animate() {
-  requestAnimationFrame(animate);
-  let targetPos;
-
-  // Movement update using Joystick or Keyboard
-  if (player.inVehicle) {
-    const vKeys = { ...keys };
-    if (joystickVector.y < -0.3) vKeys['KeyW'] = true;
-    if (joystickVector.y > 0.3) vKeys['KeyS'] = true;
-    if (joystickVector.x < -0.3) vKeys['KeyA'] = true;
-    if (joystickVector.x > 0.3) vKeys['KeyD'] = true;
-
-    vehicleMgr.drive(player.inVehicle, vKeys);
-    targetPos = player.inVehicle.mesh.position;
-    promptEl.style.display = 'none';
-  } else {
-    // Player Joystick handling
-    let dx = joystickVector.x;
-    let dz = joystickVector.y;
-    const speedMultiplier = isSprinting ? 0.9 : 0.45;
-
-    if (keys['KeyW']) dz = -1;
-    if (keys['KeyS']) dz = 1;
-    if (keys['KeyA']) dx = -1;
-    if (keys['KeyD']) dx = 1;
-
-    if (dx !== 0 || dz !== 0) {
-      player.mesh.position.x += dx * speedMultiplier;
-      player.mesh.position.z += dz * speedMultiplier;
-      player.mesh.rotation.y = Math.atan2(dx, dz);
-    }
-
-    const inWater = map.checkWaterAt(player.mesh.position.x, player.mesh.position.z);
-    player.mesh.position.y = inWater ? -0.7 : (keys['Space'] ? 1.5 : 0);
-    targetPos = player.mesh.position;
-
-    const nearV = vehicleMgr.getNearest(targetPos);
-    const inBld = map.checkBuildingAt(targetPos.x, targetPos.z);
-
-    if (nearV) {
-      promptEl.style.display = 'block';
-      promptEl.textContent = `[E] ${nearV.type}-এ উঠুন`;
-    } else if (inBld) {
-      promptEl.style.display = 'block';
-      promptEl.textContent = `দরজা: ${inBld.name} [F]`;
-    } else if (inWater) {
-      promptEl.style.display = 'block';
-      promptEl.textContent = `সাঁতার: ${inWater.name}`;
+  if (e.code === 'KeyE') {
+    if (player.inVehicle) {
+      player.inVehicle = null;
+      player.mesh.visible = true;
     } else {
-      promptEl.style.display = 'none';
+      const near = vehicles.getNearest(player.mesh.position);
+      if (near) {
+        player.inVehicle = near;
+        player.mesh.visible = false;
+      }
     }
   }
 
-  // Follow Camera
-  camera.position.lerp(new THREE.Vector3(targetPos.x, targetPos.y + 14, targetPos.z + 20), 0.1);
-  camera.lookAt(targetPos);
+  if (e.code === 'KeyO') {
+    const outfit = player.switchOutfit();
+    showToast(`রাফির নতুন ড্রেস: ${outfit.toUpperCase()}`);
+  }
 
-  statusEl.textContent = `X ${Math.round(targetPos.x)}, Z ${Math.round(targetPos.z)} | সময়: ${String(dayNight.hour).padStart(2, '0')}:০০`;
-  renderer.render(scene, camera);
-}
-animate();
+  if (e.code === 'KeyR') {
+    const weather = dayNight.toggleWeather();
+    showToast(`আবহাওয়া: ${weather.toUpperCase()}`);
+  }
+
+  if (e.code === 'KeyT') {
+    dayNight.advanceHour(3);
+    showToast(`সময়: ${dayNight.hour}:00`);
+  }
+
+  if (e.code === 'KeyB') {
+    toggleShopUI();
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  keys[e.code] = false;
+});
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
+
+// HUD ও SherenVogue Luxury Shop UI
+let activeCharTab = 'rafi';
+let shopOpen = false;
+
+const hud = document.createElement('div');
+hud.style.cssText = 'position:fixed;top:12px;left:12px;color:#ffd700;background:rgba(0,0,0,0.72);padding:10px 14px;border:1px solid #d4af37;border-radius:10px;font-family:sans-serif;font-size:13px;z-index:20;';
+hud.innerHTML = '<b>BOGURA CITY</b><br>WASD: হাঁটা/গাড়ি | E: গাড়ি | O: ড্রেস | R: ঝড়-বৃষ্টি | T: সময় | B: SherenVogue শপ';
+document.body.appendChild(hud);
+
+const toast = document.createElement('div');
+toast.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#000;color:#ffd700;border:1px solid #d4af37;padding:8px 18px;border-radius:20px;font-family:sans-serif;font-size:14px;display:none;z-index:30;';
+document.body.appendChild(toast);
+
+function showToast(msg) {
+  toast.textContent = msg;
+  toast.style.display = 'block';
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { toast.style.display = 'none'; }, 2200);
+}
+
+const shopPanel = document.createElement('div');
+shopPanel.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:92%;max-width:440px;max-height:80vh;overflow-y:auto;background:#09090b;color:#f8fafc;border:2px solid #d4af37;border-radius:14px;padding:16px;font-family:sans-serif;display:none;z-index:50;box-shadow:0 0 30px rgba(212,175,55,0.35);';
+document.body.appendChild(shopPanel);
+
+function renderShop() {
+  const items = shop.getCatalogFor(activeCharTab);
+  const tabBtn = (key, label) =>
+    `<button data-tab="${key}" style="flex:1;padding:8px;border:1px solid #d4af37;border-radius:8px;background:${activeCharTab === key ? '#d4af37' : '#18181b'};color:${activeCharTab === key ? '#000' : '#ffd700'};font-weight:bold;cursor:pointer;">${label}</button>`;
+
+  shopPanel.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h3 style="margin:0;color:#ffd700;">SHERENVOGUE LUXURY</h3>
+      <button id="sv-close" style="background:#dc2626;color:#fff;border:none;border-radius:6px;padding:5px 10px;cursor:pointer;">X</button>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:14px;">
+      ${tabBtn('rafi', 'Rafi')}
+      ${tabBtn('momo', 'Momo')}
+      ${tabBtn('kabir', 'Kabir')}
+    </div>
+    <div style="display:grid;gap:8px;">
+      ${items.map(item => `
+        <div style="display:flex;justify-content:space-between;align-items:center;background:#18181b;padding:10px;border:1px solid #27272a;border-radius:8px;">
+          <div>
+            <div style="font-size:14px;font-weight:bold;color:#facc15;">${item.name}</div>
+            <div style="font-size:12px;color:#94a3b8;">${item.category} • ৳${item.price.toLocaleString()}</div>
+          </div>
+          <button data-buy="${item.id}" data-name="${item.name}" style="background:#d4af37;color:#000;border:none;border-radius:6px;padding:6px 12px;font-weight:bold;cursor:pointer;">Buy</button>
+        </div>
+      `).join('')}
+    </div>
+  `;
+
+  shopPanel.querySelector('#sv-close').onclick = toggleShopUI;
+  shopPanel.querySelectorAll('[data-tab]').forEach(btn => {
+    btn.onclick = () => {
+      activeCharTab = btn.dataset.tab;
+      renderShop();
+    };
+  });
+  shopPanel.querySelectorAll('[data-buy]').forEach(btn => {
+    btn.onclick = () => {
+      const id = btn.dataset.buy;
+      const name = btn.dataset.name;
+      if (activeCharTab === 'rafi') {
+        shop.buyOutfitForRafi(player, id);
+      }
+      showToast(`${activeCharTab.toUpperCase()} কিনেছে: ${name}`);
+    };
+  });
+}
+
+function toggleShopUI() {
+  shopOpen = !shopOpen;
+  shopPanel.style.display = shopOpen ? 'block' : 'none';
+  if (shopOpen) renderShop();
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  let targetPos;
+  if (player.inVehicle) {
+    vehicles.drive(player.inVehicle, keys);
+    targetPos = player.inVehicle.mesh.position;
+    player.mesh.position.copy(targetPos);
+  } else {
+    player.update(keys, map);
+    targetPos = player.mesh.position;
+  }
+
+  dayNight.update(targetPos);
+
+  camera.position.lerp(new THREE.Vector3(targetPos.x, targetPos.y + 10, targetPos.z + 18), 0.1);
+  camera.lookAt(targetPos.x, targetPos.y + 2, targetPos.z);
+
+  renderer.render(scene, camera);
+}
+
+animate();
