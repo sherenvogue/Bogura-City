@@ -6,27 +6,33 @@
   <meta name="theme-color" content="#09090b" />
   <title>BOGURA CITY · SHERENVOGUE</title>
   <style>
-    :root { --st: env(safe-area-inset-top,0px); --sb: env(safe-area-inset-bottom,0px); --sl: env(safe-area-inset-left,0px); --sr: env(safe-area-inset-right,0px); --gold:#d4af37; }
-    *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-    html,body,#app{margin:0;width:100%;height:100%;overflow:hidden;background:#09090b;touch-action:none;overscroll-behavior:none;font-family:system-ui,-apple-system,sans-serif;color:#f8fafc}
+    :root{
+      --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);
+      --sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);
+      --gold:#d4af37;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+    html,body,#app{width:100%;height:100%;overflow:hidden;background:#09090b;touch-action:none;overscroll-behavior:none;font-family:system-ui,-apple-system,sans-serif;color:#f8fafc}
     canvas{display:block;width:100%;height:100%}
-    #hud{position:fixed;inset:0;pointer-events:none;z-index:10}
-    .panel{position:fixed;top:calc(var(--st) + 10px);left:calc(var(--sl) + 10px);max-width:min(360px,64vw);background:rgba(9,9,11,.78);border:1px solid rgba(212,175,55,.65);border-radius:12px;padding:8px 12px;backdrop-filter:blur(6px)}
-    .title{font-size:12px;font-weight:800;letter-spacing:.06em;color:var(--gold)}
-    .stats{display:flex;gap:10px;font-size:11px;margin-top:3px;color:#e2e8f0}
-    .bar{height:5px;background:#27272a;border-radius:999px;overflow:hidden;margin-top:5px}
-    .bar>i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#22c55e,#eab308)}
-    .mission{font-size:11px;color:#fde68a;margin-top:5px;line-height:1.35}
-    #minimap{position:fixed;top:calc(var(--st) + 10px);right:calc(var(--sr) + 10px);width:92px;height:92px;border-radius:50%;border:1.5px solid var(--gold);background:rgba(9,9,11,.82)}
-    #joy{position:fixed;left:calc(var(--sl) + 20px);bottom:calc(var(--sb) + 20px);width:118px;height:118px;border-radius:50%;background:rgba(24,24,27,.45);border:1.5px solid rgba(212,175,55,.6);pointer-events:auto;touch-action:none}
-    #knob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:rgba(212,175,55,.9);transform:translate3d(0,0,0)}
-    #ctx{position:fixed;right:calc(var(--sr) + 18px);bottom:calc(var(--sb) + 24px);display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:auto}
-    .btn{background:rgba(9,9,11,.85);color:#ffd700;border:1px solid var(--gold);border-radius:999px;padding:9px 14px;font-size:12px;font-weight:700;touch-action:none}
-    .btn.pri{background:var(--gold);color:#09090b}
-    #toast{position:fixed;left:50%;bottom:calc(var(--sb) + 116px);transform:translateX(-50%);background:rgba(9,9,11,.94);color:#ffd700;border:1px solid var(--gold);border-radius:999px;padding:7px 16px;font-size:12px;display:none;max-width:86vw;text-align:center}
-    #shop{position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(420px,92vw);max-height:78vh;overflow:auto;background:#09090b;border:2px solid var(--gold);border-radius:14px;padding:14px;display:none;pointer-events:auto;z-index:30}
+    #hud{position:fixed;inset:0;pointer-events:none;z-index:20}
+    .card{position:fixed;top:calc(var(--st) + 10px);left:calc(var(--sl) + 10px);max-width:min(340px,62vw);background:rgba(9,9,11,.78);border:1px solid rgba(212,175,55,.7);border-radius:12px;padding:8px 12px}
+    .card b{color:var(--gold);font-size:12px;letter-spacing:.05em}
+    .meta{display:flex;gap:8px;font-size:11px;color:#e2e8f0;margin-top:3px;flex-wrap:wrap}
+    .hp{height:5px;background:#27272a;border-radius:999px;overflow:hidden;margin-top:5px}
+    .hp>i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#22c55e,#eab308)}
+    .msn{font-size:11px;color:#fde68a;margin-top:4px;line-height:1.3}
+    #mm{position:fixed;top:calc(var(--st) + 10px);right:calc(var(--sr) + 10px);width:88px;height:88px;border-radius:50%;border:2px solid var(--gold);background:rgba(9,9,11,.82)}
+    #joy{position:fixed;left:calc(var(--sl) + 22px);bottom:calc(var(--sb) + 22px);width:124px;height:124px;border-radius:50%;background:rgba(24,24,27,.42);border:1.5px dashed rgba(212,175,55,.65);pointer-events:auto;touch-action:none}
+    #knob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:radial-gradient(circle,#ffd700 25%,#b48a1e 85%);border:2px solid #fff;transform:translate3d(0,0,0)}
+    #ctx{position:fixed;right:calc(var(--sr) + 20px);bottom:calc(var(--sb) + 26px);display:flex;flex-direction:column;gap:10px;align-items:flex-end;pointer-events:auto}
+    .pbtn{min-width:66px;height:54px;padding:0 14px;border-radius:999px;border:1.5px solid var(--gold);background:rgba(9,9,11,.86);color:#ffd700;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:6px;touch-action:none}
+    .pbtn.hot{width:68px;height:68px;padding:0;background:radial-gradient(circle,#dc2626 25%,#7f1d1d 90%);border-color:#fca5a5;color:#fff}
+    .pbtn.gold{background:var(--gold);color:#09090b}
+    .pbtn:active{transform:scale(.92)}
+    #toast{position:fixed;left:50%;bottom:calc(var(--sb) + 124px);transform:translateX(-50%);background:rgba(9,9,11,.94);color:#ffd700;border:1px solid var(--gold);border-radius:999px;padding:7px 16px;font-size:12px;display:none;max-width:86vw;text-align:center}
+    #shop{position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(420px,92vw);max-height:78vh;overflow:auto;background:#09090b;border:2px solid var(--gold);border-radius:14px;padding:14px;display:none;pointer-events:auto;z-index:40}
     .row{display:flex;justify-content:space-between;align-items:center;background:#18181b;border:1px solid #27272a;border-radius:10px;padding:9px 10px;margin-top:8px}
-    #rot{display:none;position:fixed;inset:0;z-index:40;background:rgba(9,9,11,.92);align-items:center;justify-content:center;text-align:center;padding:24px;font-size:14px;color:#fde68a}
+    #rot{display:none;position:fixed;inset:0;z-index:50;background:rgba(9,9,11,.93);align-items:center;justify-content:center;text-align:center;padding:24px;color:#fde68a;font-size:14px}
     @media (orientation:portrait) and (max-width:900px){#rot.on{display:flex}}
   </style>
 </head>
@@ -34,90 +40,62 @@
 <div id="app">
   <canvas id="c"></canvas>
   <div id="hud">
-    <div class="panel">
-      <div class="title">BOGURA CITY · SHERENVOGUE</div>
-      <div class="stats"><span id="loc">সাতমাথা</span><span id="cash">৳50,000</span><span id="clk">10:00</span><span id="mode">FOOT</span></div>
-      <div class="bar"><i id="hpbar"></i></div>
-      <div class="mission" id="msn"></div>
+    <div class="card">
+      <b>BOGURA CITY · SHERENVOGUE</b>
+      <div class="meta"><span id="loc">সাতমাথা</span><span id="cash">৳50,000</span><span id="clk">10:00</span><span id="mode">FOOT</span></div>
+      <div class="hp"><i id="hpbar"></i></div>
+      <div class="msn" id="msn"></div>
     </div>
-    <canvas id="minimap" width="92" height="92"></canvas>
+    <canvas id="mm" width="88" height="88"></canvas>
     <div id="joy"><div id="knob"></div></div>
     <div id="ctx"></div>
     <div id="toast"></div>
     <div id="shop"></div>
   </div>
-  <div id="rot">ফোন Landscape মোডে ঘুরালে কন্ট্রোল ও ভিউ সবচেয়ে ভালো কাজ করবে। <button class="btn" id="skipRot" style="margin-left:10px">চালিয়ে যাও</button></div>
+  <div id="rot">Landscape মোডে ঘুরালে PUBG-স্টাইল কন্ট্রোল সবচেয়ে ভালো কাজ করবে। <button class="pbtn gold" id="skipRot" style="margin-left:10px;height:38px">চালিয়ে যাও</button></div>
 </div>
 
 <script type="module">
 import * as THREE from 'https://unpkg.com/three@0.169.0/build/three.module.js';
 
-const SAVE_KEY = 'sv_bogura_save_v1';
+const SAVE_KEY = 'sv_bogura_pubg_v1';
 const MISSIONS = [
-  { id: 1, title: 'চ্যাপ্টার ১: সাতমাথায় মোমোর সাথে দেখা করো', target: [16, -24], reward: 15000, line: 'রাফি, সাতমাথায় আমি অপেক্ষা করছি। তাড়াতাড়ি এসো।' },
-  { id: 2, title: 'চ্যাপ্টার ২: শেরেনভোগ শপে নতুন লুক নাও', target: [28, 48], reward: 20000, line: 'শপে গিয়ে নিজের স্টাইল আপডেট করো।' },
-  { id: 3, title: 'চ্যাপ্টার ৩: গাড়ি বা CNG নিয়ে মম ইন পার্কে যাও', target: [0, -140], reward: 35000, line: 'গাড়িতে ওঠো, আমরা মম ইন পার্কে যাব।' },
-  { id: 4, title: 'চ্যাপ্টার ৪: করতোয়া নদীতে সাঁতার কাটো', target: [-95, -40], reward: 30000, line: 'নদীর ধারে এসে পানিতে নামো।' },
-  { id: 5, title: 'চ্যাপ্টার ৫: রাজা বাজারে সাপ্লাই পিকআপ করো', target: [95, 18], reward: 45000, line: 'রাজা বাজারের পয়েন্টে পৌঁছে যাও।' },
-  { id: 6, title: 'চ্যাপ্টার ৬: স্টেশন রোডে গোপন মিটিংয়ে যাও', target: [-75, 95], reward: 55000, line: 'কবিরের লোকজন স্টেশন রোডে জড়ো হয়েছে।' },
-  { id: 7, title: 'চ্যাপ্টার ৭: বড়গোলা চেকপয়েন্ট ক্লিয়ার করো', target: [120, -110], reward: 70000, line: 'সতর্ক থাকো, সামনে বড়গোলা জোন।' },
-  { id: 8, title: 'চ্যাপ্টার ৮: শেরপুর রোডে হাই-স্পিড ড্রাইভ করো', target: [-18, 175], reward: 85000, line: 'শেরপুর রোড ধরে দ্রুত এগিয়ে যাও।' },
-  { id: 9, title: 'চ্যাপ্টার ৯: মহাস্থানগড়ে কবিরকে পরাজিত করো', target: [-40, -230], reward: 150000, line: 'কবির সামনে আছে, ফাইট বাটন চেপে লড়াই করো!' },
-  { id: 10, title: 'চ্যাপ্টার ১০: ভাটকান্দি OUR HOUSE-এ ফিরে যাও', target: [0, 26], reward: 250000, line: 'সব শেষ, এবার ভাটকান্দি OUR HOUSE-এ ফিরি।' }
+  { title: '১. সাতমাথায় মোমোর সাথে দেখা করো', pos: [16, -24], reward: 15000, voice: 'সাতমাথায় মোমো অপেক্ষা করছে।' },
+  { title: '২. শেরেনভোগ শপে লুক আপডেট করো', pos: [28, 48], reward: 20000, voice: 'শপে গিয়ে নতুন পোশাক নাও।' },
+  { title: '৩. গাড়িতে উঠে মম ইন পার্কে যাও', pos: [0, -140], reward: 35000, voice: 'গাড়িতে উঠে মম ইন পার্কে যাও।' },
+  { title: '৪. করতোয়া নদীতে সাঁতার কাটো', pos: [-95, -40], reward: 30000, voice: 'করতোয়া নদীর পানিতে নামো।' },
+  { title: '৫. রাজা বাজারে সাপ্লাই নাও', pos: [95, 18], reward: 45000, voice: 'রাজা বাজার পয়েন্টে যাও।' },
+  { title: '৬. মহাস্থানগড়ে কবিরকে পরাজিত করো', pos: [-40, -230], reward: 150000, voice: 'কবিরের কাছে গিয়ে ফাইট বাটন চাপো!' },
+  { title: '৭. ভাটকান্দি OUR HOUSE-এ ফেরো', pos: [0, 26], reward: 250000, voice: 'ভাটকান্দি OUR HOUSE-এ ফিরে যাও।' }
 ];
-
-const SHOP_ITEMS = [
-  { id: 'suit', name: 'Royal Blue Suit', price: 12000, color: 0x3b82a6 },
-  { id: 'panjabi', name: 'SherenVogue Panjabi', price: 18000, color: 0xf8fafc },
-  { id: 'gold', name: 'Black & Gold Jacket', price: 32000, color: 0x18181b }
+const SHOP = [
+  { id: 'suit', name: 'Royal Suit', price: 12000, col: 0x3b82a6 },
+  { id: 'panjabi', name: 'SherenVogue Panjabi', price: 18000, col: 0xf8fafc },
+  { id: 'gold', name: 'Black & Gold Jacket', price: 32000, col: 0x18181b }
 ];
 
 const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
-const state = {
-  cash: saved?.cash ?? 50000,
-  hp: saved?.hp ?? 100,
-  missionIdx: saved?.missionIdx ?? 0,
-  outfit: saved?.outfit ?? 'suit',
-  hour: saved?.hour ?? 10,
-  weather: 'clear',
-  voiceOn: true,
-  inVehicle: null,
-  swimming: false,
-  shopOpen: false,
-  punchT: 0,
-  walkT: 0,
-  breathT: 0,
-  yaw: 0,
-  pitch: 0.34
+const st = {
+  cash: saved?.cash ?? 50000, hp: saved?.hp ?? 100, mIdx: saved?.mIdx ?? 0,
+  hour: saved?.hour ?? 10, yaw: 0, pitch: 0.32,
+  inVeh: null, swim: false, shopOpen: false, voice: true,
+  jumpV: 0, punchT: 0, walkT: 0, breathT: 0, lastVoice: -1
 };
+const save = () => localStorage.setItem(SAVE_KEY, JSON.stringify({ cash: st.cash, hp: st.hp, mIdx: st.mIdx, hour: st.hour }));
 
-function saveGame() {
-  localStorage.setItem(SAVE_KEY, JSON.stringify({
-    cash: state.cash, hp: state.hp, missionIdx: state.missionIdx, outfit: state.outfit, hour: state.hour
-  }));
-}
-
-let audioCtx = null;
-function beep(freq = 440, dur = 0.08, type = 'sine') {
+let actx;
+function tone(f, d, t = 'sine') {
   try {
-    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-    o.type = type; o.frequency.value = freq;
-    g.gain.value = 0.06;
-    o.connect(g); g.connect(audioCtx.destination);
-    o.start(); o.stop(audioCtx.currentTime + dur);
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = t; o.frequency.value = f; g.gain.value = 0.06;
+    o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + d);
   } catch {}
 }
-
-function speakBn(text) {
-  if (!state.voiceOn || !('speechSynthesis' in window)) return;
-  try {
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'bn-BD'; u.rate = 1.02;
-    speechSynthesis.speak(u);
-  } catch {}
+function say(txt) {
+  if (!st.voice || !('speechSynthesis' in window)) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang = 'bn-BD'; speechSynthesis.speak(u); } catch {}
 }
 
 const canvas = document.getElementById('c');
@@ -127,228 +105,154 @@ renderer.setSize(innerWidth, innerHeight);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x87b7df);
-scene.fog = new THREE.FogExp2(0x9ec5e2, 0.0032);
-
+scene.fog = new THREE.FogExp2(0x9ec5e2, 0.003);
 const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.2, 650);
-const hemi = new THREE.HemisphereLight(0xdbeafe, 0x3f3f46, 1.1);
-const sun = new THREE.DirectionalLight(0xfffbeb, 1.25);
-sun.position.set(80, 140, 60);
-scene.add(hemi, sun);
-
-// Canvas textures (low data)
-function makeRoadTex() {
-  const c = document.createElement('canvas'); c.width = 128; c.height = 128;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#27272a'; ctx.fillRect(0, 0, 128, 128);
-  ctx.fillStyle = '#facc15'; ctx.fillRect(61, 12, 6, 42); ctx.fillRect(61, 74, 6, 42);
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 28); return t;
-}
-function makeWallTex(col) {
-  const c = document.createElement('canvas'); c.width = 128; c.height = 128;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = col; ctx.fillRect(0, 0, 128, 128);
-  ctx.fillStyle = '#0f172a';
-  for (let y = 16; y < 120; y += 34) for (let x = 14; x < 116; x += 34) ctx.fillRect(x, y, 20, 20);
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
-}
+scene.add(new THREE.HemisphereLight(0xdbeafe, 0x3f3f46, 1.1));
+const sun = new THREE.DirectionalLight(0xfffbeb, 1.25); sun.position.set(80, 140, 60); scene.add(sun);
 
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshLambertMaterial({ color: 0x365314 }));
-ground.rotation.x = -Math.PI / 2;
-scene.add(ground);
+ground.rotation.x = -Math.PI / 2; scene.add(ground);
 
-// Bogura roads (Satmatha + axes)
-const roadMat = new THREE.MeshLambertMaterial({ map: makeRoadTex() });
-const rNS = new THREE.Mesh(new THREE.PlaneGeometry(18, 620), roadMat); rNS.rotation.x = -Math.PI / 2; rNS.position.y = 0.04;
-const rEW = new THREE.Mesh(new THREE.PlaneGeometry(620, 18), roadMat.clone()); rEW.rotation.x = -Math.PI / 2; rEW.position.y = 0.05;
-const satmatha = new THREE.Mesh(new THREE.CylinderGeometry(13, 14, 0.4, 24), new THREE.MeshLambertMaterial({ color: 0x52525b }));
-satmatha.position.y = 0.15;
-const pillar = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.4, 18, 12), new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.7, roughness: 0.3 }));
-pillar.position.y = 9;
-scene.add(rNS, rEW, satmatha, pillar);
-
-// Korotoya river strip
-const river = new THREE.Mesh(new THREE.PlaneGeometry(34, 620), new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.25, metalness: 0.2, transparent: true, opacity: 0.85 }));
+const roadMat = new THREE.MeshLambertMaterial({ color: 0x27272a });
+const r1 = new THREE.Mesh(new THREE.PlaneGeometry(18, 620), roadMat); r1.rotation.x = -Math.PI / 2; r1.position.y = 0.04;
+const r2 = new THREE.Mesh(new THREE.PlaneGeometry(620, 18), roadMat); r2.rotation.x = -Math.PI / 2; r2.position.y = 0.05;
+const river = new THREE.Mesh(new THREE.PlaneGeometry(34, 620), new THREE.MeshStandardMaterial({ color: 0x0284c7, transparent: true, opacity: 0.85 }));
 river.rotation.x = -Math.PI / 2; river.position.set(-95, 0.08, 0);
-scene.add(river);
+scene.add(r1, r2, river);
 
-// Procedural buildings + SherenVogue showroom
 const colliders = [];
-function addBuilding(x, z, w, h, d, col, gold = false) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ map: makeWallTex(col) }));
-  m.position.set(x, h / 2, z);
-  scene.add(m);
+function bld(x, z, w, h, d, col, gold = false) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: col }));
+  m.position.set(x, h / 2, z); scene.add(m);
   if (gold) {
-    const sign = new THREE.Mesh(new THREE.BoxGeometry(w * 0.8, 1.4, 0.5), new THREE.MeshBasicMaterial({ color: 0xd4af37 }));
-    sign.position.set(x, h + 0.9, z + d / 2);
-    scene.add(sign);
+    const s = new THREE.Mesh(new THREE.BoxGeometry(w * .75, 1.3, .5), new THREE.MeshBasicMaterial({ color: 0xd4af37 }));
+    s.position.set(x, h + .8, z + d / 2); scene.add(s);
   }
   colliders.push({ x, z, w, d });
 }
 [
-  [28, 48, 18, 13, 16, '#18181b', true], [-28, -32, 16, 18, 16, '#cbd5e1', false],
-  [95, 18, 20, 12, 16, '#b45309', false], [-75, 95, 16, 14, 16, '#334155', false],
-  [120, -110, 18, 16, 18, '#475569', false], [-18, 175, 16, 12, 14, '#78350f', false],
-  [0, -140, 22, 7, 14, '#14532d', false], [0, 26, 14, 8, 12, '#3f3f46', true]
-].forEach(b => addBuilding(...b));
+  [28, 48, 18, 13, 16, 0x18181b, true], [-28, -32, 16, 18, 16, 0xcbd5e1, false],
+  [95, 18, 20, 12, 16, 0xb45309, false], [0, -140, 22, 7, 14, 0x14532d, false],
+  [0, 26, 14, 8, 12, 0x3f3f46, true]
+].forEach(b => bld(...b));
 
-// Mission beacon
-const beacon = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 14, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.35, side: THREE.DoubleSide }));
+const beacon = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 14, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: .35, side: THREE.DoubleSide }));
 scene.add(beacon);
 
-// Humanoid generator (non-box joints)
-function makeHuman(shirtHex, pantsHex, isFemale = false) {
+function human(shirtHex, pantsHex, fem = false) {
   const root = new THREE.Group();
-  const skin = new THREE.MeshStandardMaterial({ color: isFemale ? 0xe9bfa0 : 0xcf9b76, roughness: 0.65 });
-  const shirt = new THREE.MeshStandardMaterial({ color: shirtHex, roughness: 0.78 });
-  const pants = new THREE.MeshStandardMaterial({ color: pantsHex, roughness: 0.85 });
-  const hair = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.7 });
-
+  const skin = new THREE.MeshStandardMaterial({ color: fem ? 0xe9bfa0 : 0xcf9b76, roughness: .65 });
+  const shirt = new THREE.MeshStandardMaterial({ color: shirtHex, roughness: .78 });
+  const pants = new THREE.MeshStandardMaterial({ color: pantsHex, roughness: .85 });
+  const hair = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: .7 });
   const spine = new THREE.Group(); spine.position.y = 1.05; root.add(spine);
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.45, 6, 10), shirt);
-  torso.scale.set(isFemale ? 0.95 : 1.18, 1, 0.75); torso.position.y = 0.35; spine.add(torso);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), skin); head.position.y = 0.95; spine.add(head);
-  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.235, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.6), hair);
-  cap.position.set(0, 0.99, -0.02); spine.add(cap);
-
-  const limb = (x, y, r, len, mat) => {
-    const p = new THREE.Group(); p.position.set(x, y, 0);
-    const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 4, 8), mat);
-    mesh.position.y = -len * 0.65; p.add(mesh); root.add(p); return p;
-  };
-  const lLeg = limb(-0.16, 0.98, 0.1, 0.55, isFemale ? skin : pants);
-  const rLeg = limb(0.16, 0.98, 0.1, 0.55, isFemale ? skin : pants);
-  const lArm = limb(-0.38, 1.55, 0.075, 0.48, shirt);
-  const rArm = limb(0.38, 1.55, 0.075, 0.48, shirt);
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.24, .45, 6, 10), shirt); torso.scale.set(fem ? .95 : 1.18, 1, .75); torso.position.y = .35; spine.add(torso);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(.22, 12, 10), skin); head.position.y = .95; spine.add(head);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(.235, 12, 8, 0, Math.PI * 2, 0, Math.PI * .6), hair); cap.position.set(0, .99, -.02); spine.add(cap);
+  const limb = (x, y, r, len, mat) => { const p = new THREE.Group(); p.position.set(x, y, 0); const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 4, 8), mat); m.position.y = -len * .65; p.add(m); root.add(p); return p; };
+  const lLeg = limb(-.16, .98, .1, .55, fem ? skin : pants), rLeg = limb(.16, .98, .1, .55, fem ? skin : pants);
+  const lArm = limb(-.38, 1.55, .075, .48, shirt), rArm = limb(.38, 1.55, .075, .48, shirt);
   root.userData = { spine, lLeg, rLeg, lArm, rArm, shirt };
   return root;
 }
+const rafi = human(0x3b82a6, 0x1e293b, false); rafi.position.set(0, 0, 14); scene.add(rafi);
+const momo = human(0xe11d48, 0xe11d48, true); momo.position.set(16, 0, -24); scene.add(momo);
+const kabir = human(0x111827, 0x1f2937, false); kabir.position.set(-40, 0, -230); scene.add(kabir);
 
-const rafi = makeHuman(0x3b82a6, 0x1e293b, false); rafi.position.set(0, 0, 14); scene.add(rafi);
-const momo = makeHuman(0xe11d48, 0xe11d48, true); momo.position.set(16, 0, -24); scene.add(momo);
-const kabir = makeHuman(0x111827, 0x1f2937, false); kabir.position.set(-40, 0, -230); scene.add(kabir);
-
-// Vehicles (Car, CNG, Boat)
-function makeVehicle(color, w, d) {
+function veh(col, w, d) {
   const g = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.BoxGeometry(w, 1.2, d), new THREE.MeshStandardMaterial({ color, roughness: 0.4, metalness: 0.35 }));
-  body.position.y = 0.9; g.add(body);
-  const cabin = new THREE.Mesh(new THREE.BoxGeometry(w * 0.82, 0.85, d * 0.52), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.2 }));
-  cabin.position.set(0, 1.85, -0.2); g.add(cabin);
+  const b = new THREE.Mesh(new THREE.BoxGeometry(w, 1.2, d), new THREE.MeshStandardMaterial({ color: col, roughness: .4, metalness: .35 })); b.position.y = .9; g.add(b);
+  const c = new THREE.Mesh(new THREE.BoxGeometry(w * .82, .85, d * .52), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: .2 })); c.position.set(0, 1.85, -.2); g.add(c);
   return g;
 }
 const vehicles = [
-  { name: 'Black Car', kind: 'car', mesh: Object.assign(makeVehicle(0x111827, 2.2, 4.6), { position: new THREE.Vector3(10, 0, 8) }), speed: 0 },
-  { name: 'Bogura CNG', kind: 'cng', mesh: Object.assign(makeVehicle(0x15803d, 1.8, 3.3), { position: new THREE.Vector3(-12, 0, 12) }), speed: 0 },
-  { name: 'Korotoya Boat', kind: 'boat', mesh: Object.assign(makeVehicle(0x9a3412, 2.4, 6.2), { position: new THREE.Vector3(-95, 0.1, 20) }), speed: 0 }
+  { name: 'Black Car', mesh: Object.assign(veh(0x111827, 2.2, 4.6), { position: new THREE.Vector3(10, 0, 8) }), spd: 0 },
+  { name: 'Bogura CNG', mesh: Object.assign(veh(0x15803d, 1.8, 3.3), { position: new THREE.Vector3(-12, 0, 12) }), spd: 0 },
+  { name: 'Boat', mesh: Object.assign(veh(0x9a3412, 2.4, 6.2), { position: new THREE.Vector3(-95, .1, 20) }), spd: 0 }
 ];
 vehicles.forEach(v => scene.add(v.mesh));
 
-// Input: Dual-touch Joystick + Camera Swipe
-const moveVec = { x: 0, y: 0 };
+// Dual-touch PUBG-style controls (separate pointerIds)
+const move = { x: 0, y: 0, sprint: false };
 const keys = new Set();
 let joyPid = null, camPid = null, lastCam = { x: 0, y: 0 };
 const joy = document.getElementById('joy'), knob = document.getElementById('knob');
 
-joy.addEventListener('pointerdown', e => { if (joyPid !== null) return; joyPid = e.pointerId; joy.setPointerCapture(e.pointerId); updateJoy(e); });
-joy.addEventListener('pointermove', e => { if (e.pointerId === joyPid) updateJoy(e); });
-const endJoy = e => { if (e.pointerId === joyPid) { joyPid = null; moveVec.x = moveVec.y = 0; knob.style.transform = 'translate3d(0,0,0)'; } };
-joy.addEventListener('pointerup', endJoy); joy.addEventListener('pointercancel', endJoy); joy.addEventListener('lostpointercapture', endJoy);
-
-function updateJoy(e) {
+function setJoy(e) {
   const r = joy.getBoundingClientRect();
   let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
-  const max = 42, d = Math.hypot(dx, dy);
+  const max = 46, d = Math.hypot(dx, dy);
   if (d > max) { dx = dx / d * max; dy = dy / d * max; }
   knob.style.transform = `translate3d(${dx}px,${dy}px,0)`;
-  moveVec.x = Math.abs(dx) < 8 ? 0 : dx / max;
-  moveVec.y = Math.abs(dy) < 8 ? 0 : -dy / max;
+  move.x = Math.abs(dx) < 8 ? 0 : dx / max;
+  move.y = Math.abs(dy) < 8 ? 0 : -dy / max;
+  move.sprint = d >= max * 0.94;
 }
+joy.addEventListener('pointerdown', e => { if (joyPid !== null) return; joyPid = e.pointerId; joy.setPointerCapture(e.pointerId); setJoy(e); });
+joy.addEventListener('pointermove', e => { if (e.pointerId === joyPid) setJoy(e); });
+const relJoy = e => { if (e.pointerId === joyPid) { joyPid = null; move.x = move.y = 0; move.sprint = false; knob.style.transform = 'translate3d(0,0,0)'; } };
+joy.addEventListener('pointerup', relJoy); joy.addEventListener('pointercancel', relJoy); joy.addEventListener('lostpointercapture', relJoy);
 
-canvas.addEventListener('pointerdown', e => { if (camPid === null && e.clientX > innerWidth * 0.28) { camPid = e.pointerId; lastCam = { x: e.clientX, y: e.clientY }; } });
+canvas.addEventListener('pointerdown', e => { if (camPid === null && e.clientX > innerWidth * .28) { camPid = e.pointerId; lastCam = { x: e.clientX, y: e.clientY }; } });
 canvas.addEventListener('pointermove', e => {
   if (e.pointerId !== camPid) return;
-  state.yaw -= (e.clientX - lastCam.x) * 0.0065;
-  state.pitch = THREE.MathUtils.clamp(state.pitch - (e.clientY - lastCam.y) * 0.005, -0.2, 1.05);
+  st.yaw -= (e.clientX - lastCam.x) * .0065;
+  st.pitch = THREE.MathUtils.clamp(st.pitch - (e.clientY - lastCam.y) * .005, -.2, 1.05);
   lastCam = { x: e.clientX, y: e.clientY };
 });
-const endCam = e => { if (e.pointerId === camPid) camPid = null; };
-canvas.addEventListener('pointerup', endCam); canvas.addEventListener('pointercancel', endCam);
+const relCam = e => { if (e.pointerId === camPid) camPid = null; };
+canvas.addEventListener('pointerup', relCam); canvas.addEventListener('pointercancel', relCam);
 
-addEventListener('keydown', e => keys.add(e.code));
-addEventListener('keyup', e => keys.delete(e.code));
-addEventListener('blur', () => { keys.clear(); moveVec.x = moveVec.y = 0; joyPid = camPid = null; });
+addEventListener('keydown', e => keys.add(e.code)); addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('blur', () => { keys.clear(); move.x = move.y = 0; move.sprint = false; joyPid = camPid = null; });
 document.getElementById('skipRot').onclick = () => document.getElementById('rot').classList.remove('on');
 document.getElementById('rot').classList.add('on');
 
-// Context-sensitive actions
+// Dynamic Context Buttons (PUBG-style: appear only when relevant)
 const ctxEl = document.getElementById('ctx'), toastEl = document.getElementById('toast'), shopEl = document.getElementById('shop');
-function toast(msg) { toastEl.textContent = msg; toastEl.style.display = 'block'; clearTimeout(toastEl._t); toastEl._t = setTimeout(() => toastEl.style.display = 'none', 2200); }
-
-function nearVehicle() { return vehicles.find(v => v.mesh.position.distanceTo(rafi.position) < 7.5) || null; }
-function nearShop() { return rafi.position.distanceTo(new THREE.Vector3(28, 0, 48)) < 14; }
-function nearKabir() { return rafi.position.distanceTo(kabir.position) < 9; }
+const toast = m => { toastEl.textContent = m; toastEl.style.display = 'block'; clearTimeout(toastEl._t); toastEl._t = setTimeout(() => toastEl.style.display = 'none', 2100); };
 
 function toggleShop() {
-  state.shopOpen = !state.shopOpen;
-  if (!state.shopOpen) { shopEl.style.display = 'none'; return; }
+  st.shopOpen = !st.shopOpen;
+  if (!st.shopOpen) { shopEl.style.display = 'none'; return; }
   shopEl.style.display = 'block';
-  shopEl.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:#ffd700">SHERENVOGUE SHOP</b><button class="btn" id="xshop">X</button></div>` +
-    SHOP_ITEMS.map(it => `<div class="row"><div><b>${it.name}</b><div style="font-size:11px;color:#94a3b8">৳${it.price.toLocaleString()}</div></div><button class="btn pri" data-id="${it.id}">Buy</button></div>`).join('');
+  shopEl.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:#ffd700">SHERENVOGUE SHOP</b><button class="pbtn" id="xshop" style="height:36px">X</button></div>` +
+    SHOP.map(it => `<div class="row"><div><b>${it.name}</b><div style="font-size:11px;color:#94a3b8">৳${it.price.toLocaleString()}</div></div><button class="pbtn gold" style="height:36px" data-id="${it.id}">Buy</button></div>`).join('');
   shopEl.querySelector('#xshop').onclick = toggleShop;
   shopEl.querySelectorAll('[data-id]').forEach(b => b.onclick = () => {
-    const item = SHOP_ITEMS.find(x => x.id === b.dataset.id);
-    if (state.cash < item.price) return toast('টাকা কম আছে!');
-    state.cash -= item.price; state.outfit = item.id; rafi.userData.shirt.color.setHex(item.color);
-    saveGame(); beep(660, 0.12); toast(`${item.name} কেনা হয়েছে`); toggleShop();
+    const item = SHOP.find(x => x.id === b.dataset.id);
+    if (st.cash < item.price) return toast('টাকা কম!');
+    st.cash -= item.price; rafi.userData.shirt.color.setHex(item.col); save(); tone(660, .12); toast(`${item.name} কেনা হয়েছে`); toggleShop();
   });
 }
 
-function renderContext() {
-  const btns = [];
-  if (state.inVehicle) {
-    btns.push(['নামো', () => { rafi.position.copy(state.inVehicle.mesh.position).add(new THREE.Vector3(3.2, 0, 0)); state.inVehicle = null; toast('নেমেছো'); }]);
-    btns.push(['হর্ন', () => beep(310, 0.25, 'sawtooth')]);
+function syncContextButtons() {
+  const actions = [];
+  if (st.inVeh) {
+    actions.push(['🚗 নামো', 'hot', () => { rafi.position.copy(st.inVeh.mesh.position).add(new THREE.Vector3(3.2, 0, 0)); st.inVeh = null; toast('নেমেছো'); }]);
+    actions.push(['📢 হর্ন', '', () => tone(310, .25, 'sawtooth')]);
   } else {
-    const nv = nearVehicle();
-    if (nv) btns.push([`${nv.name} ওঠো`, () => { state.inVehicle = nv; speakBn(`${nv.name} চলছে`); toast(`ড্রাইভিং: ${nv.name}`); }]);
-    if (nearShop()) btns.push(['শপ', toggleShop]);
-    if (nearKabir()) btns.push(['ফাইট', () => { state.punchT = 0.35; beep(180, 0.12, 'square'); kabir.position.x -= 2.4; state.cash += 5000; toast('কবিরকে আঘাত! +৳5,000'); }]);
+    const nv = vehicles.find(v => v.mesh.position.distanceTo(rafi.position) < 7.5);
+    if (nv) actions.push([`🚗 ${nv.name}`, 'hot', () => { st.inVeh = nv; say(`${nv.name} চলছে`); toast(`ড্রাইভিং: ${nv.name}`); }]);
+    if (rafi.position.distanceTo(new THREE.Vector3(28, 0, 48)) < 14) actions.push(['🛍️ শপ', 'gold', toggleShop]);
+    if (rafi.position.distanceTo(kabir.position) < 9.5) actions.push(['🥊 ফাইট', 'hot', () => { st.punchT = .35; tone(180, .12, 'square'); kabir.position.x -= 2.4; st.cash += 5000; toast('আঘাত! +৳5,000'); }]);
+    if (Math.abs(rafi.position.x + 95) < 26 && !st.swim) actions.push(['🏊 সাঁতার', '', () => { rafi.position.x = -95; st.swim = true; toast('করতোয়ায় সাঁতার'); }]);
+    actions.push(['🦘 লাফ', '', () => { if (rafi.position.y <= 0.05 && st.jumpV === 0) st.jumpV = 8.5; }]);
   }
-  btns.push(['আবহাওয়া', () => { state.weather = state.weather === 'clear' ? 'storm' : 'clear'; scene.fog.color.setHex(state.weather === 'storm' ? 0x334155 : 0x9ec5e2); toast(state.weather === 'storm' ? 'ঝড়/মেঘলা' : 'পরিষ্কার'); }]);
-  btns.push(['ভয়েস', () => { state.voiceOn = !state.voiceOn; toast(state.voiceOn ? 'ভয়েস চালু' : 'ভয়েস বন্ধ'); }]);
+  actions.push(['🔊 ভয়েস', '', () => { st.voice = !st.voice; toast(st.voice ? 'ভয়েস চালু' : 'ভয়েস বন্ধ'); }]);
 
-  const sig = btns.map(x => x[0]).join('|');
+  const sig = actions.map(a => a[0]).join('|');
   if (ctxEl.dataset.sig === sig) return;
   ctxEl.dataset.sig = sig; ctxEl.innerHTML = '';
-  btns.forEach(([label, fn]) => { const el = document.createElement('button'); el.className = 'btn'; el.textContent = label; el.onpointerdown = e => { e.stopPropagation(); fn(); }; ctxEl.appendChild(el); });
+  actions.forEach(([label, cls, fn]) => {
+    const b = document.createElement('button');
+    b.className = `pbtn ${cls}`; b.textContent = label;
+    b.onpointerdown = e => { e.stopPropagation(); fn(); };
+    ctxEl.appendChild(b);
+  });
 }
 
-// HUD + Minimap
-const mm = document.getElementById('minimap'), mmCtx = mm.getContext('2d');
-function updateHUD(pos) {
-  const m = MISSIONS[state.missionIdx];
-  const d = Math.hypot(pos.x - m.target[0], pos.z - m.target[1]);
-  if (d < 11) {
-    state.cash += m.reward; beep(880, 0.18);
-    speakBn(`মিশন সম্পন্ন! বোনাস ${m.reward} টাকা।`);
-    toast(`মিশন সম্পন্ন! +৳${m.reward.toLocaleString()}`);
-    state.missionIdx = (state.missionIdx + 1) % MISSIONS.length;
-    saveGame();
-  }
-  document.getElementById('cash').textContent = `৳${state.cash.toLocaleString()}`;
-  document.getElementById('clk').textContent = `${String(Math.floor(state.hour) % 24).padStart(2, '0')}:00`;
-  document.getElementById('mode').textContent = state.inVehicle ? 'DRIVE' : (state.swimming ? 'SWIM' : 'FOOT');
-  document.getElementById('loc').textContent = Math.hypot(pos.x, pos.z) < 22 ? 'সাতমাথা' : (pos.x < -78 ? 'করতোয়া' : (pos.z < -180 ? 'মহাস্থানগড়' : 'বগুড়া'));
-  document.getElementById('hpbar').style.width = `${state.hp}%`;
-  document.getElementById('msn').textContent = `${m.title} (${Math.round(d)}m)`;
-
-  beacon.position.set(m.target[0], 7, m.target[1]);
-  mmCtx.clearRect(0, 0, 92, 92);
-  mmCtx.fillStyle = '#0284c7'; mmCtx.fillRect(46 - 95 * 0.18, 0, 8, 92);
-  mmCtx.fillStyle = '#facc15'; mmCtx.beginPath(); mmCtx.arc(46 + m.target[0] * 0.18, 46 + m.target[1] * 0.18, 4, 0, 7); mmCtx.fill();
-  mmCtx.fillStyle = '#22c55e'; mmCtx.beginPath(); mmCtx.arc(46 + pos.x * 0.18, 46 + pos.z * 0.18, 4, 0, 7); mmCtx.fill();
-}
-
+const mmCtx = document.getElementById('mm').getContext('2d');
 function collide(p) {
   for (const c of colliders) {
     const hw = c.w / 2 + 1.2, hd = c.d / 2 + 1.2;
@@ -359,74 +263,91 @@ function collide(p) {
   }
 }
 
-let last = performance.now(), lastSpeak = -1;
+let last = performance.now();
 function loop(now) {
   requestAnimationFrame(loop);
-  const dt = Math.min((now - last) / 1000, 0.05); last = now;
-  state.hour = (state.hour + dt * 0.08) % 24;
+  const dt = Math.min((now - last) / 1000, .05); last = now;
+  st.hour = (st.hour + dt * .08) % 24;
 
-  let mx = moveVec.x || (keys.has('KeyD') ? 1 : keys.has('KeyA') ? -1 : 0);
-  let my = moveVec.y || (keys.has('KeyW') ? 1 : keys.has('KeyS') ? -1 : 0);
+  let mx = move.x || (keys.has('KeyD') ? 1 : keys.has('KeyA') ? -1 : 0);
+  let my = move.y || (keys.has('KeyW') ? 1 : keys.has('KeyS') ? -1 : 0);
   const mag = Math.hypot(mx, my); if (mag > 1) { mx /= mag; my /= mag; }
 
   let focus;
-  if (state.inVehicle) {
-    const v = state.inVehicle;
-    v.speed = THREE.MathUtils.lerp(v.speed, my * 24, dt * 3);
-    v.mesh.rotation.y -= mx * dt * 1.9 * (v.speed >= 0 ? 1 : -1);
-    v.mesh.position.x += Math.sin(v.mesh.rotation.y) * v.speed * dt;
-    v.mesh.position.z += Math.cos(v.mesh.rotation.y) * v.speed * dt;
-    collide(v.mesh.position);
-    rafi.position.copy(v.mesh.position);
-    focus = v.mesh.position;
+  if (st.inVeh) {
+    const v = st.inVeh;
+    v.spd = THREE.MathUtils.lerp(v.spd, my * 24, dt * 3);
+    v.mesh.rotation.y -= mx * dt * 1.9 * (v.spd >= 0 ? 1 : -1);
+    v.mesh.position.x += Math.sin(v.mesh.rotation.y) * v.spd * dt;
+    v.mesh.position.z += Math.cos(v.mesh.rotation.y) * v.spd * dt;
+    collide(v.mesh.position); rafi.position.copy(v.mesh.position); focus = v.mesh.position;
   } else {
-    const fwd = new THREE.Vector3(-Math.sin(state.yaw), 0, -Math.cos(state.yaw));
-    const rgt = new THREE.Vector3(Math.cos(state.yaw), 0, -Math.sin(state.yaw));
+    const fwd = new THREE.Vector3(-Math.sin(st.yaw), 0, -Math.cos(st.yaw));
+    const rgt = new THREE.Vector3(Math.cos(st.yaw), 0, -Math.sin(st.yaw));
     const dir = new THREE.Vector3().addScaledVector(fwd, my).addScaledVector(rgt, mx);
-    if (dir.lengthSq() > 0.001) {
+    if (dir.lengthSq() > .001) {
       dir.normalize();
-      const spd = keys.has('ShiftLeft') ? 10.5 : 6.2;
+      const spd = (move.sprint || keys.has('ShiftLeft')) ? 10.8 : 6.2;
       rafi.position.addScaledVector(dir, spd * dt);
       rafi.rotation.y = Math.atan2(dir.x, dir.z);
-      state.walkT += dt * 11;
+      st.walkT += dt * (spd > 8 ? 14 : 10);
     }
     collide(rafi.position);
-    state.swimming = Math.abs(rafi.position.x + 95) < 16;
-    rafi.position.y = state.swimming ? -0.65 : 0;
-    state.breathT += dt * 2.5;
-    if (state.punchT > 0) state.punchT = Math.max(0, state.punchT - dt);
-    const s = dir.lengthSq() > 0.001 ? Math.sin(state.walkT) * 0.65 : 0;
+    st.swim = Math.abs(rafi.position.x + 95) < 16;
+    if (!st.swim) {
+      st.jumpV -= 22 * dt;
+      rafi.position.y = Math.max(0, rafi.position.y + st.jumpV * dt);
+      if (rafi.position.y === 0) st.jumpV = 0;
+    } else { st.jumpV = 0; rafi.position.y = -0.65; }
+    if (st.punchT > 0) st.punchT = Math.max(0, st.punchT - dt);
+    st.breathT += dt * 2.5;
+    const s = dir.lengthSq() > .001 ? Math.sin(st.walkT) * .65 : 0;
     rafi.userData.lLeg.rotation.x = s; rafi.userData.rLeg.rotation.x = -s;
-    rafi.userData.lArm.rotation.x = -s * 0.7;
-    rafi.userData.rArm.rotation.x = state.punchT > 0 ? -1.4 : s * 0.7;
-    rafi.userData.spine.position.y = 1.05 + Math.sin(state.breathT) * 0.02;
+    rafi.userData.lArm.rotation.x = -s * .7; rafi.userData.rArm.rotation.x = st.punchT > 0 ? -1.4 : s * .7;
+    rafi.userData.spine.position.y = 1.05 + Math.sin(st.breathT) * .02;
     focus = rafi.position;
   }
 
-  // Companion Momo follows smoothly without overlapping
-  const distM = momo.position.distanceTo(rafi.position);
-  if (distM > 5.5) {
+  if (momo.position.distanceTo(rafi.position) > 5.5) {
     momo.position.lerp(rafi.position.clone().add(new THREE.Vector3(3.2, 0, 3.2)), dt * 2.2);
     momo.lookAt(rafi.position.x, momo.position.y, rafi.position.z);
   }
 
-  if (lastSpeak !== state.missionIdx) { lastSpeak = state.missionIdx; speakBn(MISSIONS[state.missionIdx].line); }
+  const m = MISSIONS[st.mIdx];
+  if (st.lastVoice !== st.mIdx) { st.lastVoice = st.mIdx; say(m.voice); }
+  const dist = Math.hypot(focus.x - m.pos[0], focus.z - m.pos[1]);
+  if (dist < 11) {
+    st.cash += m.reward; tone(880, .18); say(`মিশন সম্পন্ন! ${m.reward} টাকা বোনাস।`);
+    toast(`মিশন সম্পন্ন! +৳${m.reward.toLocaleString()}`);
+    st.mIdx = (st.mIdx + 1) % MISSIONS.length; save();
+  }
+  beacon.position.set(m.pos[0], 7, m.pos[1]);
 
-  const distCam = state.inVehicle ? 11.5 : 6.8;
-  const desired = new THREE.Vector3(
-    focus.x + Math.sin(state.yaw) * Math.cos(state.pitch) * distCam,
-    focus.y + 1.8 + Math.sin(state.pitch) * distCam,
-    focus.z + Math.cos(state.yaw) * Math.cos(state.pitch) * distCam
-  );
-  camera.position.lerp(desired, 1 - Math.exp(-10 * dt));
+  document.getElementById('cash').textContent = `৳${st.cash.toLocaleString()}`;
+  document.getElementById('clk').textContent = `${String(Math.floor(st.hour) % 24).padStart(2, '0')}:00`;
+  document.getElementById('mode').textContent = st.inVeh ? 'DRIVE' : (st.swim ? 'SWIM' : 'FOOT');
+  document.getElementById('loc').textContent = Math.hypot(focus.x, focus.z) < 22 ? 'সাতমাথা' : (focus.x < -78 ? 'করতোয়া' : (focus.z < -180 ? 'মহাস্থানগড়' : 'বগুড়া'));
+  document.getElementById('hpbar').style.width = `${st.hp}%`;
+  document.getElementById('msn').textContent = `${m.title} (${Math.round(dist)}m)`;
+
+  mmCtx.clearRect(0, 0, 88, 88);
+  mmCtx.fillStyle = '#0284c7'; mmCtx.fillRect(44 - 95 * .18, 0, 8, 88);
+  mmCtx.fillStyle = '#facc15'; mmCtx.beginPath(); mmCtx.arc(44 + m.pos[0] * .18, 44 + m.pos[1] * .18, 4, 0, 7); mmCtx.fill();
+  mmCtx.fillStyle = '#22c55e'; mmCtx.beginPath(); mmCtx.arc(44 + focus.x * .18, 44 + focus.z * .18, 4, 0, 7); mmCtx.fill();
+
+  const camDist = st.inVeh ? 11.5 : 6.8;
+  camera.position.lerp(new THREE.Vector3(
+    focus.x + Math.sin(st.yaw) * Math.cos(st.pitch) * camDist,
+    focus.y + 1.8 + Math.sin(st.pitch) * camDist,
+    focus.z + Math.cos(st.yaw) * Math.cos(st.pitch) * camDist
+  ), 1 - Math.exp(-10 * dt));
   camera.lookAt(focus.x, focus.y + 1.5, focus.z);
 
-  updateHUD(focus);
-  renderContext();
+  syncContextButtons();
   renderer.render(scene, camera);
 }
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
-toast(MISSIONS[state.missionIdx].title);
+toast(MISSIONS[st.mIdx].title);
 requestAnimationFrame(loop);
 </script>
 </body>
