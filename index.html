@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>BOGURA CITY — ALPHA 0.1 | SHERENVOGUE GAME STUDIO</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    body { overflow: hidden; background: #000; font-family: 'Segoe UI', Roboto, sans-serif; touch-action: none; }
+    
+    /* Top HUD */
+    #hud-top {
+      position: fixed; top: 12px; left: 16px; right: 16px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+      z-index: 100; pointer-events: none;
+    }
+    .player-card {
+      background: rgba(10, 20, 30, 0.85); border: 1.5px solid #ffcc00;
+      padding: 8px 14px; border-radius: 12px; color: #fff;
+      display: flex; flex-direction: column; gap: 4px; pointer-events: auto;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+    }
+    .player-card b { color: #ffcc00; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .hp-bar-container { width: 140px; height: 10px; background: #222; border-radius: 5px; overflow: hidden; border: 1px solid #444; }
+    .hp-bar { width: 100%; height: 100%; background: linear-gradient(90deg, #ff3333, #ff6666); transition: width 0.3s; }
+    .location-tag { font-size: 11px; color: #00ffcc; margin-top: 2px; font-weight: bold; }
+    
+    /* Minimap (Free Fire Style Top-Right) */
+    .minimap-container {
+      width: 90px; height: 90px; border-radius: 50%; border: 2.5px solid #ffcc00;
+      background: rgba(0,0,0,0.7); overflow: hidden; pointer-events: auto;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.6); position: relative;
+    }
+    .minimap-compass { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: #ffcc00; font-weight: bold; font-size: 10px; }
+
+    /* Free Fire Joystick (Left Side) */
+    #joystick-container {
+      position: fixed; bottom: 35px; left: 45px;
+      width: 130px; height: 130px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08); border: 2px dashed rgba(255, 255, 255, 0.35);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 100; touch-action: none;
+    }
+    #joystick-knob {
+      width: 55px; height: 55px; border-radius: 50%;
+      background: radial-gradient(circle, #ffcc00 20%, #cc9900 80%);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.6), inset 0 2px 4px rgba(255,255,255,0.6);
+      border: 2px solid #fff; transition: transform 0.05s ease-out;
+    }
+
+    /* Free Fire Action Buttons (Right Side Cluster) */
+    #action-cluster {
+      position: fixed; bottom: 25px; right: 35px;
+      display: grid; grid-template-areas: 
+        "sprint jump"
+        "interact drive"
+        "crouch swim";
+      gap: 12px; z-index: 100;
+    }
+    .ff-btn {
+      width: 54px; height: 54px; border-radius: 50%;
+      border: 2px solid rgba(255, 204, 0, 0.8);
+      background: radial-gradient(circle, rgba(20, 30, 45, 0.85) 40%, rgba(10, 15, 25, 0.95) 100%);
+      color: #fff; font-size: 12px; font-weight: bold;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.5), inset 0 0 8px rgba(255,204,0,0.3);
+      text-transform: uppercase; text-shadow: 1px 1px 2px #000;
+      cursor: pointer; pointer-events: auto;
+    }
+    .ff-btn:active {
+      transform: scale(0.9); background: radial-gradient(circle, #ffcc00 30%, #b38600 100%);
+      border-color: #fff; color: #000;
+    }
+    .ff-btn-large {
+      width: 66px; height: 66px; border-color: #ff3333;
+      background: radial-gradient(circle, rgba(220, 30, 30, 0.9) 30%, rgba(130, 10, 10, 0.95) 100%);
+    }
+    .ff-btn-large:active {
+      background: #ff5555; border-color: #fff;
+    }
+    .icon { font-size: 18px; margin-bottom: 2px; }
+
+    /* Prompt Overlay */
+    #prompt {
+      position: fixed; bottom: 210px; left: 50%; transform: translateX(-50%);
+      background: rgba(12, 20, 32, 0.85); color: #ffcc00; padding: 10px 20px;
+      border-radius: 25px; font-size: 13px; font-weight: bold; display: none; z-index: 101;
+      border: 1.5px solid #ffcc00; box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+    }
+  </style>
+</head>
+<body>
+  <div id="hud-top">
+    <div class="player-card">
+      <b>BOGURA CITY • SHERENVOGUE</b>
+      <div class="hp-bar-container"><div class="hp-bar"></div></div>
+      <div class="location-tag" id="status">সাতমাথা গোলচত্বর • ১০:০০</div>
+    </div>
+    <div class="minimap-container">
+      <div class="minimap-compass" id="minimap-compass">MAP</div>
+    </div>
+  </div>
+
+  <div id="prompt"></div>
+
+  <!-- Left Joystick -->
+  <div id="joystick-container">
+    <div id="joystick-knob"></div>
+  </div>
+
+  <!-- Right Free Fire Buttons -->
+  <div id="action-cluster">
+    <button class="ff-btn" id="btn-sprint" style="grid-area: sprint;"><span class="icon">🏃</span>দৌড়</button>
+    <button class="ff-btn ff-btn-large" id="btn-jump" style="grid-area: jump;"><span class="icon">🦘</span>লাফ</button>
+    <button class="ff-btn" id="btn-interact" style="grid-area: interact;"><span class="icon">🚪</span>ঢোকো</button>
+    <button class="ff-btn ff-btn-large" id="btn-drive" style="grid-area: drive;"><span class="icon">🚗</span>গাড়ি</button>
+    <button class="ff-btn" id="btn-crouch" style="grid-area: crouch;"><span class="icon">🧘</span>বসো</button>
+    <button class="ff-btn" id="btn-swim" style="grid-area: swim;"><span class="icon">🏊</span>সাঁতার</button>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
