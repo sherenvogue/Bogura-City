@@ -72,13 +72,17 @@ const saved = (() => {
   }
 })();
 
-let money = typeof saved?.money === 'number' ? saved.money : 50000;
+let money = typeof saved?.money === 'number' && Number.isFinite(saved.money) ? saved.money : 50000;
 let missionStage = typeof saved?.missionStage === 'number' && Number.isFinite(saved.missionStage)
   ? Math.max(0, Math.min(19, Math.floor(saved.missionStage)))
   : 0;
 let storyComplete = Boolean(saved?.storyComplete);
-let wantedLevel = typeof saved?.wantedLevel === 'number' ? saved.wantedLevel : 0;
-let health = typeof saved?.health === 'number' ? saved.health : 100;
+let wantedLevel = typeof saved?.wantedLevel === 'number' && Number.isFinite(saved.wantedLevel)
+  ? Math.max(0, Math.min(5, Math.floor(saved.wantedLevel)))
+  : 0;
+let health = typeof saved?.health === 'number' && Number.isFinite(saved.health)
+  ? Math.max(0, Math.min(100, saved.health))
+  : 100;
 let married = Boolean(saved?.married);
 let ownedItems = Array.isArray(saved?.ownedItems) ? saved.ownedItems : [];
 let currentOutfit = saved?.currentOutfit || '';
@@ -161,18 +165,21 @@ function applyGraphicsMode() {
   else applyPixelRatio(isLowEndDevice ? 0.85 : (isMobile ? 1.0 : 1.35));
 }
 applyGraphicsMode();
+renderer.setPixelRatio(activePixelRatio);
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 
 // ==================== CORE WORLD MODULES ====================
 setLoadProgress(40, 'বগুড়া শহর ও গ্রাম তৈরি হচ্ছে...');
 const map = new BoguraMap(scene);
 const player = new Player(scene);
-if (player.kabirMesh) player.kabirMesh.position.set(-40, 0, -230);
+if (player.kabirMesh?.position && player.kabirMesh.position.z < -278) {
+  player.kabirMesh.position.set(-40, 0, -230);
+}
 const vehicles = new VehicleManager(scene);
 
 setLoadProgress(65, 'রাস্তার ট্রাফিক ও ১২টি বাড়ির ভেতর সাজানো হচ্ছে...');
 const sound = new SoundManager({ enableSubtitles: true, autoUnlock: true });
-if (!voiceEnabled && !sound.voiceMuted) sound.toggleVoiceMute();
+if (!voiceEnabled && !sound.voiceMuted) sound.toggleVoiceMute?.();
 
 const traffic = new TrafficManager(scene, {
   onHonk: (kind) => sound.playHorn(kind)
@@ -182,7 +189,8 @@ const dayNight = new DayNight(scene);
 const shop = new SherenVogueShop(scene, 28, 48);
 
 // Always spawn cleanly outside Bhatkandy OUR HOUSE
-player.mesh.position.copy(interiors.getSpawnPosition());
+const spawnPos = interiors.getSpawnPosition?.();
+if (spawnPos) player.mesh.position.copy(spawnPos);
 sound.startVillageAmbience(false);
 
 const input = new InputManager();
@@ -434,10 +442,12 @@ function syncLegacyKeysFromInput() {
 }
 
 // ==================== UI: MINIMAP, HUD, EFFECTS, TOAST ====================
+// Wanted flash overlay
 const wantedOverlay = document.createElement('div');
 wantedOverlay.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:12;opacity:0;transition:opacity 0.3s ease;';
 hudRoot.appendChild(wantedOverlay);
 
+// Hit damage vignette
 const damageFlash = document.createElement('div');
 damageFlash.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:13;background:radial-gradient(circle,transparent 48%,rgba(220,38,38,0.65) 100%);opacity:0;transition:opacity 0.18s ease;';
 hudRoot.appendChild(damageFlash);
@@ -448,6 +458,7 @@ function flashDamage() {
   damageFlash._t = setTimeout(() => { damageFlash.style.opacity = '0'; }, 240);
 }
 
+// Circular GTA 6 Minimap Radar (top-left)
 const minimapWrap = document.createElement('div');
 minimapWrap.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:calc(env(safe-area-inset-left,0px) + 10px);display:flex;flex-direction:column;align-items:flex-start;gap:4px;pointer-events:auto;z-index:22;';
 minimapWrap.innerHTML = `
@@ -473,6 +484,7 @@ minimapCanvas.addEventListener('pointerdown', (e) => {
   toggleBigMap();
 });
 
+// Top-right Compact GTA 6 HUD (Money, Stars, Time, FPS, Quick Icons)
 const topRight = document.createElement('div');
 topRight.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:calc(env(safe-area-inset-right,0px) + 10px);display:flex;flex-direction:column;align-items:flex-end;gap:5px;z-index:22;max-width:min(62vw,260px);';
 topRight.innerHTML = `
@@ -498,6 +510,7 @@ const missionChipEl = topRight.querySelector('#sv-mission-chip');
 const btnAudio = topRight.querySelector('#sv-btn-audio');
 const btnVoice = topRight.querySelector('#sv-btn-voice');
 
+// Vehicle Speedometer & Radio Bar (bottom-center while driving)
 const speedBar = document.createElement('div');
 speedBar.style.cssText = 'position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);left:50%;transform:translateX(-50%);background:rgba(9,9,11,0.86);border:1px solid rgba(212,175,55,0.78);border-radius:12px;padding:6px 14px;color:#f8fafc;display:none;align-items:center;gap:12px;z-index:20;white-space:nowrap;';
 speedBar.innerHTML = `
@@ -515,6 +528,7 @@ const spdNumEl = speedBar.querySelector('#sv-spd-num');
 const vehNameEl = speedBar.querySelector('#sv-veh-name');
 const radioNameEl = speedBar.querySelector('#sv-radio-name');
 
+// Toast Notification
 const toast = document.createElement('div');
 toast.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top,0px) + 128px);left:50%;transform:translateX(-50%);background:rgba(9,9,11,0.94);color:#ffd700;border:1px solid #d4af37;padding:7px 16px;border-radius:999px;font-size:12px;font-weight:600;display:none;z-index:45;text-align:center;max-width:88vw;pointer-events:none;box-shadow:0 4px 18px rgba(0,0,0,0.55);';
 hudRoot.appendChild(toast);
@@ -526,6 +540,7 @@ function showToast(msg, ms = 2200) {
   toast._t = setTimeout(() => { toast.style.display = 'none'; }, ms);
 }
 
+// Right-side Context Action Buttons + Vehicle Pedals
 const contextBar = document.createElement('div');
 contextBar.style.cssText = 'position:fixed;right:calc(env(safe-area-inset-right,0px) + 14px);bottom:calc(env(safe-area-inset-bottom,0px) + 148px);display:flex;flex-direction:column;align-items:flex-end;gap:7px;z-index:25;';
 hudRoot.appendChild(contextBar);
@@ -693,6 +708,7 @@ function updateHUD(distMeters = null) {
 }
 
 function drawMinimap() {
+  if (!minimapCtx) return;
   const ctx = minimapCtx;
   const size = 104;
   const half = size / 2;
@@ -735,6 +751,7 @@ function drawMinimap() {
   // Enterable house markers
   ctx.fillStyle = 'rgba(250,204,21,0.75)';
   for (const d of (interiors?.interiors || [])) {
+    if (!d?.door) continue;
     const mx = tx(d.door[0]);
     const my = ty(d.door[1]);
     if (mx > -4 && mx < size + 4 && my > -4 && my < size + 4) {
@@ -746,7 +763,8 @@ function drawMinimap() {
   const agents = traffic?.agents || [];
   ctx.fillStyle = 'rgba(226,232,240,0.75)';
   for (let i = 0; i < agents.length; i++) {
-    const p = agents[i].mesh.position;
+    const p = agents[i]?.mesh?.position;
+    if (!p) continue;
     const mx = tx(p.x);
     const my = ty(p.z);
     if (mx > 0 && mx < size && my > 0 && my < size) {
@@ -865,6 +883,7 @@ function toggleShopUI() {
   if (shopOpen) renderShop();
 }
 
+// Big Bangla Map & Fast Travel
 const mapPanel = document.createElement('div');
 mapPanel.className = 'sv-modal';
 hudRoot.appendChild(mapPanel);
@@ -914,6 +933,7 @@ function toggleBigMap() {
   if (bigMapOpen) renderBigMap();
 }
 
+// Pause / 20 Missions / Android 10 Settings Menu
 const menuPanel = document.createElement('div');
 menuPanel.className = 'sv-modal';
 hudRoot.appendChild(menuPanel);
@@ -938,7 +958,7 @@ function renderMenu() {
     }).join('') + `</div>`;
   } else if (activeMenuTab === 'settings') {
     const gBtn = (id, lbl) => `<button data-gfx="${id}" style="flex:1;padding:6px;border-radius:8px;border:1px solid #d4af37;background:${gfxMode === id ? '#d4af37' : '#18181b'};color:${gfxMode === id ? '#000' : '#ffd700'};font-size:11px;font-weight:700;cursor:pointer;">${lbl}</button>`;
-    const vi = sound.getVoiceInfo();
+    const vi = sound.getVoiceInfo?.() || { lang: 'bn-BD', femaleVoice: '-', maleVoice: '-' };
     body = `
       <div style="display:grid;gap:10px;font-size:12px;">
         <div>
@@ -1024,7 +1044,8 @@ function renderMenu() {
   });
   menuPanel.querySelector('#sv-set-reset')?.addEventListener('click', () => {
     localStorage.removeItem(SAVE_KEY);
-    money = 50000; missionStage = 0; storyComplete = false; wantedLevel = 0; health = 100; married = false; ownedItems = [];
+    localStorage.removeItem('bogura_city_sv_save_v1');
+    money = 50000; missionStage = 0; storyComplete = false; wantedLevel = 0; health = 100; married = false; ownedItems = []; currentOutfit = ''; lastBankLootAt = 0;
     saveProgress(); syncMissionBeacon(); updateHUD(); toggleMenu();
     showToast('নতুন করে গেম শুরু হয়েছে!');
   });
@@ -1076,7 +1097,7 @@ function completeCurrentMission(bonusExtra = 0) {
   const reward = m.reward + bonusExtra;
   money += reward;
   if (m.setWanted) wantedLevel = Math.max(wantedLevel, m.setWanted);
-  if (m.id === 13) wantedLevel = 0;
+  if (m.id === 13) wantedLevel = 0; // Momo bail clears police stars!
   if (m.id === 7) married = true;
 
   sound.playMissionComplete(m.id);
@@ -1161,6 +1182,7 @@ function handleDoorToggle() {
     else sound.stopMusic();
     showToast(`ভেতরে ঢুকেছো: ${door.name}`);
 
+    // Completing interior-based mission immediately on entry
     const m = MISSIONS[missionStage];
     if (m && !storyComplete && m.doorId === door.id) {
       completeCurrentMission();
@@ -1304,6 +1326,7 @@ window.addEventListener('keyup', onKeyUp);
 const onResize = () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
+  renderer.setPixelRatio(activePixelRatio);
   renderer.setSize(window.innerWidth, window.innerHeight, false);
 };
 window.addEventListener('resize', onResize);
@@ -1338,6 +1361,7 @@ function checkMissionProgress(pos) {
   if (!m || storyComplete) return null;
   const dist = Math.hypot(pos.x - m.x, pos.z - m.z);
   if (dist <= m.radius) {
+    // Allow completing smoothly; bonus if wearing recommended SherenVogue outfit
     const bonus = m.outfitHint && ownedItems.includes(m.outfitHint) ? 10000 : 0;
     completeCurrentMission(bonus);
   }
@@ -1349,6 +1373,7 @@ function animate(now) {
   rafId = requestAnimationFrame(animate);
   if (contextLost || document.hidden) return;
 
+  // Optional 30 FPS smooth frame-pacing for budget Android 10 phones
   const minFrameMs = lock30 ? 31.5 : 0;
   const rawElapsed = now - lastFrameTime;
   if (minFrameMs > 0 && rawElapsed < minFrameMs) return;
@@ -1356,6 +1381,7 @@ function animate(now) {
   const dt = Math.min(rawElapsed / 1000, 0.05);
   lastFrameTime = now;
 
+  // FPS measurement & AUTO Dynamic Resolution Scaling
   fpsFrames += 1;
   fpsAccum += Math.max(0.001, rawElapsed / 1000);
   if (fpsAccum >= 1.25) {
@@ -1391,6 +1417,7 @@ function animate(now) {
     targetPos = v.mesh.position;
     player.mesh.position.copy(targetPos);
 
+    // World bounds keep vehicles inside Bogura City
     v.mesh.position.x = THREE.MathUtils.clamp(v.mesh.position.x, -238, 238);
     v.mesh.position.z = THREE.MathUtils.clamp(v.mesh.position.z, -278, 238);
 
@@ -1427,6 +1454,7 @@ function animate(now) {
       player.mesh.position.z = THREE.MathUtils.clamp(player.mesh.position.z, -278, 238);
     }
 
+    // Call player.update for animations/swimming without letting it double-translate X/Z
     const preX = player.mesh.position.x;
     const preZ = player.mesh.position.z;
     if (typeof player.update === 'function') {
@@ -1438,6 +1466,7 @@ function animate(now) {
     }
     if (inside) player.mesh.position.y = 0;
 
+    // Water splash SFX outdoors
     if (!inside && typeof map?.checkWaterAt === 'function') {
       const inWater = Boolean(map.checkWaterAt(player.mesh.position.x, player.mesh.position.z));
       if (inWater && !wasInWater) sound.playSplash();
@@ -1457,12 +1486,14 @@ function animate(now) {
 
   currentTargetPos.copy(targetPos);
 
+  // Only recompute projection matrix when FOV meaningfully changes
   const nextFov = THREE.MathUtils.lerp(camera.fov, desiredFov, 1 - Math.exp(-6 * dt));
   if (Math.abs(nextFov - camera.fov) > 0.05) {
     camera.fov = nextFov;
     camera.updateProjectionMatrix();
   }
 
+  // World & Interior updates
   if (inside) {
     interiors.update(dt, targetPos);
   } else {
@@ -1477,6 +1508,7 @@ function animate(now) {
     }
   }
 
+  // Wanted decay over time
   if (wantedLevel > 0) {
     wantedDecayTimer += dt;
     if (wantedDecayTimer > 30) {
@@ -1486,6 +1518,7 @@ function animate(now) {
     }
   }
 
+  // Auto Bangladeshi Bangla voice (Girl Momo / Boy Rafi + all NPCs + Missions)
   if (gameStarted) {
     sound.updateAutoVoice(targetPos, {
       stage: missionStage,
@@ -1499,6 +1532,7 @@ function animate(now) {
     });
   }
 
+  // Camera follow + Interior wall clamp so camera never clips outside rooms
   thirdPersonCam.update(dt, targetPos, inside ? [] : colliders);
   if (inside) {
     const cur = interiors.getCurrent();
@@ -1516,6 +1550,7 @@ function animate(now) {
     cameraShake = Math.max(0, cameraShake - dt * 0.9);
   }
 
+  // Throttled HUD, Context Buttons & Minimap updates (big win on Android 10!)
   const worldPos = getWorldPosForHUD();
   const dist = checkMissionProgress(worldPos);
   hudTimer += dt;
