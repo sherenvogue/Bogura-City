@@ -30,6 +30,8 @@ function createPrintedShirtTexture() {
   c.width = 256;
   c.height = 256;
   const ctx = c.getContext('2d');
+  if (!ctx) return null;
+
   ctx.fillStyle = '#18181b';
   ctx.fillRect(0, 0, 256, 256);
 
@@ -54,6 +56,28 @@ function createPrintedShirtTexture() {
   ctx.fillStyle = '#f3f4f6';
   ctx.fillRect(0, 224, 256, 32);
   return new THREE.CanvasTexture(c);
+}
+
+function disposeMeshResources(root) {
+  const geometries = new Set();
+  const materials = new Set();
+  const textures = new Set();
+
+  root.traverse((obj) => {
+    if (!obj.isMesh) return;
+    if (obj.geometry) geometries.add(obj.geometry);
+    if (obj.material) {
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      mats.forEach((m) => {
+        materials.add(m);
+        if (m.map) textures.add(m.map);
+      });
+    }
+  });
+
+  textures.forEach((t) => t.dispose());
+  materials.forEach((m) => m.dispose());
+  geometries.forEach((geo) => geo.dispose());
 }
 
 function createLimbJoints(parent, shirtMat, skinMat, pantsMat, shoeMat, isFemale = false) {
@@ -152,6 +176,7 @@ function createRafiMesh(outfit = 'suit') {
   }
 
   const rig = new THREE.Group();
+  rig.position.y = 0.11;
   g.add(rig);
 
   const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.24, 0.24, 16), legMat);
@@ -216,7 +241,15 @@ function createRafiMesh(outfit = 'suit') {
     }
   });
 
-  g.userData = { rig, spine, headGroup, ...limbs };
+  g.userData = {
+    rig,
+    spine,
+    headGroup,
+    ...limbs,
+    baseY: 0.11,
+    idleTime: 0,
+    walkCycle: 0
+  };
   return g;
 }
 
@@ -229,6 +262,7 @@ function createMomoMesh(dressColor = 0xe11d48) {
   const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.7, roughness: 0.3 });
 
   const rig = new THREE.Group();
+  rig.position.y = 0.09;
   g.add(rig);
 
   const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.46, 0.62, 18), dressMat);
@@ -268,7 +302,15 @@ function createMomoMesh(dressColor = 0xe11d48) {
     if (obj.isMesh) obj.castShadow = true;
   });
 
-  g.userData = { rig, spine, headGroup, ...limbs };
+  g.userData = {
+    rig,
+    spine,
+    headGroup,
+    ...limbs,
+    baseY: 0.09,
+    idleTime: 1.2,
+    walkCycle: 0
+  };
   return g;
 }
 
@@ -281,6 +323,7 @@ function createKabirMesh() {
   const glassesMat = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.2, metalness: 0.8 });
 
   const rig = new THREE.Group();
+  rig.position.y = 0.11;
   g.add(rig);
 
   const spine = new THREE.Group();
@@ -311,7 +354,15 @@ function createKabirMesh() {
     if (obj.isMesh) obj.castShadow = true;
   });
 
-  g.userData = { rig, spine, headGroup, ...limbs };
+  g.userData = {
+    rig,
+    spine,
+    headGroup,
+    ...limbs,
+    baseY: 0.11,
+    idleTime: 2.5,
+    walkCycle: 0
+  };
   return g;
 }
 
@@ -343,6 +394,7 @@ export class Player {
     this.idleTime = 0;
     this.punchTimer = 0;
     this.punchCombo = 0;
+    this._momoTarget = new THREE.Vector3();
   }
 
   triggerPunch() {
@@ -353,51 +405,61 @@ export class Player {
   switchOutfit() {
     const pos = this.mesh.position.clone();
     const rotY = this.mesh.rotation.y;
+    const prevWalk = this.mesh.userData.walkCycle || 0;
+    const prevIdle = this.mesh.userData.idleTime || 0;
+
     this.scene.remove(this.mesh);
+    disposeMeshResources(this.mesh);
 
     this.currentOutfitIndex = (this.currentOutfitIndex + 1) % this.outfits.length;
     const nextOutfit = this.outfits[this.currentOutfitIndex];
     this.mesh = createRafiMesh(nextOutfit);
     this.mesh.position.copy(pos);
     this.mesh.rotation.y = rotY;
+    this.mesh.userData.walkCycle = prevWalk;
+    this.mesh.userData.idleTime = prevIdle;
     this.scene.add(this.mesh);
     return nextOutfit;
   }
 
   _animateRig(rigMesh, speedFactor, dt, isPunching = false) {
-    const u = rigMesh.userData;
+    const u = rigMesh?.userData;
     if (!u || !u.leftLeg) return;
 
-    this.idleTime += dt;
-    const breath = Math.sin(this.idleTime * 2.4) * 0.025;
-    u.spine.rotation.x = THREE.MathUtils.lerp(u.spine.rotation.x, speedFactor * 0.24 + breath, 0.22);
+    const safeDt = Math.min(Math.max(Number(dt) || 1 / 60, 0), 0.05);
+    const lerpAlpha = Math.min(1, safeDt * 12);
+    const baseY = u.baseY || 0;
+
+    u.idleTime = (u.idleTime || 0) + safeDt;
+    const breath = Math.sin(u.idleTime * 2.4) * 0.025;
+    u.spine.rotation.x = THREE.MathUtils.lerp(u.spine.rotation.x, speedFactor * 0.24 + breath, lerpAlpha);
 
     if (speedFactor > 0.05) {
       const freq = speedFactor > 1.2 ? 14 : 9.5;
-      this.walkCycle += dt * freq;
-      const swing = Math.sin(this.walkCycle) * (speedFactor > 1.2 ? 0.95 : 0.62);
-      const kneeBend = Math.max(0, Math.cos(this.walkCycle)) * 0.72;
+      u.walkCycle = (u.walkCycle || 0) + safeDt * freq;
+      const swing = Math.sin(u.walkCycle) * (speedFactor > 1.2 ? 0.95 : 0.62);
+      const kneeBend = Math.max(0, Math.cos(u.walkCycle)) * 0.72;
 
       u.leftLeg.hip.rotation.x = swing;
       u.rightLeg.hip.rotation.x = -swing;
       u.leftLeg.knee.rotation.x = -kneeBend * 0.6;
-      u.rightLeg.knee.rotation.x = -Math.max(0, -Math.cos(this.walkCycle)) * 0.45;
+      u.rightLeg.knee.rotation.x = -Math.max(0, -Math.cos(u.walkCycle)) * 0.45;
 
       u.leftArm.shoulder.rotation.x = -swing * 0.78;
       u.rightArm.shoulder.rotation.x = swing * 0.78;
       u.leftArm.elbow.rotation.x = -0.45;
       u.rightArm.elbow.rotation.x = -0.45;
-      u.rig.position.y = Math.abs(Math.sin(this.walkCycle)) * 0.08 * speedFactor;
+      u.rig.position.y = baseY + Math.abs(Math.sin(u.walkCycle)) * 0.08 * speedFactor;
     } else {
-      u.leftLeg.hip.rotation.x = THREE.MathUtils.lerp(u.leftLeg.hip.rotation.x, 0, 0.2);
-      u.rightLeg.hip.rotation.x = THREE.MathUtils.lerp(u.rightLeg.hip.rotation.x, 0, 0.2);
-      u.leftLeg.knee.rotation.x = THREE.MathUtils.lerp(u.leftLeg.knee.rotation.x, 0, 0.2);
-      u.rightLeg.knee.rotation.x = THREE.MathUtils.lerp(u.rightLeg.knee.rotation.x, 0, 0.2);
-      u.leftArm.shoulder.rotation.x = THREE.MathUtils.lerp(u.leftArm.shoulder.rotation.x, 0.08, 0.2);
-      u.rightArm.shoulder.rotation.x = THREE.MathUtils.lerp(u.rightArm.shoulder.rotation.x, 0.08, 0.2);
-      u.leftArm.elbow.rotation.x = THREE.MathUtils.lerp(u.leftArm.elbow.rotation.x, -0.25, 0.2);
-      u.rightArm.elbow.rotation.x = THREE.MathUtils.lerp(u.rightArm.elbow.rotation.x, -0.25, 0.2);
-      u.rig.position.y = THREE.MathUtils.lerp(u.rig.position.y, breath, 0.2);
+      u.leftLeg.hip.rotation.x = THREE.MathUtils.lerp(u.leftLeg.hip.rotation.x, 0, lerpAlpha);
+      u.rightLeg.hip.rotation.x = THREE.MathUtils.lerp(u.rightLeg.hip.rotation.x, 0, lerpAlpha);
+      u.leftLeg.knee.rotation.x = THREE.MathUtils.lerp(u.leftLeg.knee.rotation.x, 0, lerpAlpha);
+      u.rightLeg.knee.rotation.x = THREE.MathUtils.lerp(u.rightLeg.knee.rotation.x, 0, lerpAlpha);
+      u.leftArm.shoulder.rotation.x = THREE.MathUtils.lerp(u.leftArm.shoulder.rotation.x, 0.08, lerpAlpha);
+      u.rightArm.shoulder.rotation.x = THREE.MathUtils.lerp(u.rightArm.shoulder.rotation.x, 0.08, lerpAlpha);
+      u.leftArm.elbow.rotation.x = THREE.MathUtils.lerp(u.leftArm.elbow.rotation.x, -0.25, lerpAlpha);
+      u.rightArm.elbow.rotation.x = THREE.MathUtils.lerp(u.rightArm.elbow.rotation.x, -0.25, lerpAlpha);
+      u.rig.position.y = THREE.MathUtils.lerp(u.rig.position.y, baseY + breath, lerpAlpha);
     }
 
     if (isPunching) {
@@ -406,22 +468,31 @@ export class Player {
       punchArm.elbow.rotation.x = -0.2;
       u.spine.rotation.y = this.punchCombo === 0 ? -0.35 : 0.35;
     } else {
-      u.spine.rotation.y = THREE.MathUtils.lerp(u.spine.rotation.y, 0, 0.25);
+      u.spine.rotation.y = THREE.MathUtils.lerp(u.spine.rotation.y, 0, lerpAlpha);
+    }
+
+    if (rigMesh === this.mesh) {
+      this.idleTime = u.idleTime;
+      this.walkCycle = u.walkCycle;
     }
   }
 
-  update(keys, map, dt = 1 / 60) {
-    if (this.inVehicle) return;
+  update(keys = {}, map = null, dt = 1 / 60) {
+    if (this.inVehicle) return false;
 
-    const sprinting = Boolean(keys['ShiftLeft'] || keys['ShiftRight']);
+    const input = keys || {};
+    const safeDt = Math.min(Math.max(Number(dt) || 1 / 60, 0), 0.05);
+    const frameScale = safeDt * 60;
+
+    const sprinting = Boolean(input['ShiftLeft'] || input['ShiftRight']);
     let dx = 0;
     let dz = 0;
-    const moveSpeed = sprinting ? this.speed * 1.8 : this.speed;
+    const moveSpeed = (sprinting ? this.speed * 1.8 : this.speed) * frameScale;
 
-    if (keys['KeyW']) dz -= moveSpeed;
-    if (keys['KeyS']) dz += moveSpeed;
-    if (keys['KeyA']) dx -= moveSpeed;
-    if (keys['KeyD']) dx += moveSpeed;
+    if (input['KeyW']) dz -= moveSpeed;
+    if (input['KeyS']) dz += moveSpeed;
+    if (input['KeyA']) dx -= moveSpeed;
+    if (input['KeyD']) dx += moveSpeed;
 
     const moving = dx !== 0 || dz !== 0;
     if (moving) {
@@ -431,27 +502,28 @@ export class Player {
     }
 
     if (this.punchTimer > 0) {
-      this.punchTimer = Math.max(0, this.punchTimer - dt);
+      this.punchTimer = Math.max(0, this.punchTimer - safeDt);
     }
 
     const speedFactor = moving ? (sprinting ? 1.55 : 1.0) : 0;
-    this._animateRig(this.mesh, speedFactor, dt, this.punchTimer > 0);
+    this._animateRig(this.mesh, speedFactor, safeDt, this.punchTimer > 0);
 
     const distToRafi = this.momoMesh.position.distanceTo(this.mesh.position);
     if (distToRafi > 4.2) {
-      const target = new THREE.Vector3(
+      this._momoTarget.set(
         this.mesh.position.x + 2.5,
         this.mesh.position.y,
         this.mesh.position.z + 2.5
       );
-      this.momoMesh.position.lerp(target, 0.06);
+      const followAlpha = 1 - Math.exp(-3.7 * safeDt);
+      this.momoMesh.position.lerp(this._momoTarget, followAlpha);
       this.momoMesh.lookAt(this.mesh.position.x, this.momoMesh.position.y, this.mesh.position.z);
-      this._animateRig(this.momoMesh, 0.9, dt, false);
+      this._animateRig(this.momoMesh, 0.9, safeDt, false);
     } else {
-      this._animateRig(this.momoMesh, 0, dt, false);
+      this._animateRig(this.momoMesh, 0, safeDt, false);
     }
 
-    this._animateRig(this.kabirMesh, 0, dt, false);
+    this._animateRig(this.kabirMesh, 0, safeDt, false);
 
     const inWater = map?.checkWaterAt ? map.checkWaterAt(this.mesh.position.x, this.mesh.position.z) : false;
     this.mesh.position.y = inWater ? -0.8 : 0;
