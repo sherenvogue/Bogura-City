@@ -1,20 +1,362 @@
-<script>
-  (function () {
-    function showErr(msg) {
-      let box = document.getElementById('debug-error-box');
-      if (!box) {
-        box = document.createElement('div');
-        box.id = 'debug-error-box';
-        box.style.cssText = 'position:fixed;top:10px;left:10px;right:10px;z-index:999999;background:rgba(140,0,0,0.92);color:#fff;padding:12px;border-radius:8px;font:13px/1.4 monospace;max-height:45vh;overflow:auto;white-space:pre-wrap;';
-        (document.body || document.documentElement).appendChild(box);
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0714" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Bogura City 3D — SherenVogue Edition</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0716'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-family='serif' font-weight='bold' font-size='28' fill='%23f5b942'%3ESV%3C/text%3E%3C/svg%3E" />
+
+  <!-- Error Catcher: যেকোনো JS বা মডিউল এরর সরাসরি স্ক্রিনেই দেখাবে -->
+  <script>
+    (function () {
+      var queue = [];
+
+      function getBox() {
+        var box = document.getElementById('debug-error-box');
+        if (!box && document.body) {
+          box = document.createElement('div');
+          box.id = 'debug-error-box';
+
+          var header = document.createElement('div');
+          header.className = 'err-head';
+
+          var title = document.createElement('span');
+          title.textContent = '⚠ গেম এরর লগ (স্ক্রিনশট নিন)';
+
+          var closeBtn = document.createElement('button');
+          closeBtn.type = 'button';
+          closeBtn.textContent = 'বন্ধ';
+          closeBtn.onclick = function () {
+            box.style.display = 'none';
+          };
+
+          header.appendChild(title);
+          header.appendChild(closeBtn);
+
+          var body = document.createElement('pre');
+          body.id = 'debug-error-text';
+
+          box.appendChild(header);
+          box.appendChild(body);
+          document.body.appendChild(box);
+        }
+        return box;
       }
-      box.textContent += '\n[ERROR] ' + msg;
+
+      function hideLoaderOnError() {
+        var loader = document.getElementById('sv-preloader');
+        if (loader) {
+          loader.classList.add('sv-hidden');
+          setTimeout(function () { loader.style.display = 'none'; }, 400);
+        }
+      }
+
+      function renderErr(msg) {
+        var box = getBox();
+        if (!box) {
+          queue.push(msg);
+          return;
+        }
+        var text = document.getElementById('debug-error-text');
+        if (text) {
+          text.textContent += (text.textContent ? '\n\n' : '') + msg;
+        }
+        box.style.display = 'block';
+        hideLoaderOnError();
+      }
+
+      document.addEventListener('DOMContentLoaded', function () {
+        if (queue.length > 0) {
+          var pending = queue.slice();
+          queue.length = 0;
+          pending.forEach(renderErr);
+        }
+      });
+
+      window.addEventListener('error', function (e) {
+        var target = e.target;
+        if (target && target !== window) {
+          var src = target.src || target.href || '';
+          if (src && target.tagName === 'SCRIPT') {
+            renderErr('[SCRIPT LOAD FAILED]\n' + src);
+          }
+          return;
+        }
+        var loc = e.filename ? '\n@ ' + e.filename + ':' + e.lineno : '';
+        renderErr('[ERROR] ' + (e.message || 'Unknown error') + loc);
+      }, true);
+
+      window.addEventListener('unhandledrejection', function (e) {
+        var reason = e.reason;
+        var msg = (reason && (reason.message || reason.stack)) ? (reason.message || String(reason)) : String(reason);
+        renderErr('[PROMISE ERROR] ' + msg);
+      });
+
+      window.addEventListener('webglcontextlost', function (e) {
+        e.preventDefault();
+        renderErr('[WEBGL LOST] মোবাইলের মেমোরি বা GPU লিমিটের কারণে 3D বন্ধ হয়েছে। পেজ রিলোড করুন।');
+      }, false);
+    })();
+  </script>
+
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
     }
-    window.addEventListener('error', (e) =>
-      showErr((e.message || e) + (e.filename ? '\n@ ' + e.filename + ':' + e.lineno : ''))
-    );
-    window.addEventListener('unhandledrejection', (e) =>
-      showErr('Promise: ' + (e.reason?.message || e.reason))
-    );
-  })();
-</script>
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #070510;
+      color: #f8f6ff;
+      font-family: system-ui, -apple-system, 'Noto Sans Bengali', 'Segoe UI', Roboto, sans-serif;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      overscroll-behavior: none;
+    }
+
+    /* #app খালি থাকলে hide থাকবে, যাতে body-তে বানানো canvas নিচে না সরে যায় */
+    #app {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    #app:empty {
+      display: none;
+    }
+
+    canvas {
+      display: block;
+      outline: none;
+      touch-action: none;
+    }
+
+    /* GTA 6 স্টাইল লোডিং স্ক্রিন (১০০% অফলাইন CSS, কোনো বাইরের ইমেজ/ফন্ট ছাড়া) */
+    #sv-preloader {
+      position: fixed;
+      inset: 0;
+      z-index: 9000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: max(24px, env(safe-area-inset-top)) 20px max(28px, env(safe-area-inset-bottom));
+      background:
+        radial-gradient(circle at 20% 18%, rgba(255, 61, 154, 0.34) 0%, transparent 45%),
+        radial-gradient(circle at 82% 28%, rgba(46, 242, 226, 0.24) 0%, transparent 46%),
+        radial-gradient(circle at 50% 88%, rgba(245, 185, 66, 0.28) 0%, transparent 50%),
+        linear-gradient(160deg, #170a24 0%, #0b0716 55%, #040308 100%);
+      transition: opacity 0.45s ease;
+      text-align: center;
+    }
+
+    #sv-preloader.sv-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .sv-badge {
+      display: inline-block;
+      padding: 5px 14px;
+      margin-bottom: 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(245, 185, 66, 0.55);
+      background: rgba(12, 8, 22, 0.65);
+      color: #f5b942;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .sv-title {
+      margin: 0;
+      font-size: clamp(32px, 9vw, 58px);
+      font-weight: 900;
+      line-height: 1.02;
+      letter-spacing: 0.03em;
+      background: linear-gradient(135deg, #fff5d6 0%, #f5b942 35%, #ff4da6 72%, #2ef2e2 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-transform: uppercase;
+    }
+
+    .sv-subtitle {
+      margin: 10px 0 4px;
+      font-size: clamp(13px, 3.6vw, 16px);
+      font-weight: 600;
+      color: rgba(255, 244, 255, 0.9);
+      letter-spacing: 0.02em;
+    }
+
+    .sv-zones {
+      margin: 6px 0 26px;
+      max-width: 360px;
+      font-size: 12px;
+      line-height: 1.6;
+      color: rgba(215, 208, 240, 0.72);
+    }
+
+    .sv-bar-track {
+      width: min(260px, 72vw);
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .sv-bar-fill {
+      width: 45%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ff3d9a, #f5b942, #2ef2e2);
+      animation: svSlide 1.35s ease-in-out infinite;
+    }
+
+    @keyframes svSlide {
+      0% { transform: translateX(-110%); }
+      50% { transform: translateX(75%); }
+      100% { transform: translateX(240%); }
+    }
+
+    .sv-status {
+      margin: 0 0 22px;
+      font-size: 12px;
+      color: rgba(245, 185, 66, 0.9);
+      letter-spacing: 0.04em;
+    }
+
+    #sv-enter-btn {
+      padding: 11px 28px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(255, 61, 154, 0.85), rgba(245, 185, 66, 0.85));
+      color: #0b0716;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+    }
+
+    #sv-enter-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* এরর বক্স (শুধু এরর এলেই দেখাবে) */
+    #debug-error-box {
+      display: none;
+      position: fixed;
+      top: max(10px, env(safe-area-inset-top));
+      left: 10px;
+      right: 10px;
+      z-index: 999999;
+      background: rgba(105, 8, 22, 0.95);
+      border: 1px solid rgba(255, 120, 120, 0.7);
+      border-radius: 10px;
+      color: #fff;
+      padding: 10px 12px;
+      max-height: 46vh;
+      overflow: auto;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+      touch-action: pan-y;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    #debug-error-box .err-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: #ffd7d7;
+    }
+
+    #debug-error-box .err-head button {
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(0, 0, 0, 0.35);
+      color: #fff;
+      border-radius: 6px;
+      padding: 3px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    #debug-error-text {
+      margin: 0;
+      font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <!-- মূল গেম কন্টেইনার (main.js এখানে বা সরাসরি body-তে রেন্ডার করতে পারবে) -->
+  <div id="app"></div>
+
+  <!-- GTA 6 স্টাইল প্রিলোডার -->
+  <div id="sv-preloader" role="status" aria-live="polite">
+    <div class="sv-badge">OFFLINE EDITION · SHERENVOGUE</div>
+    <h1 class="sv-title">Bogura City 3D</h1>
+    <p class="sv-subtitle">বগুড়া: বেঙ্গল স্টোরি ৩ডি</p>
+    <p class="sv-zones">সাতমাথা • ভাটকান্দি • করতোয়া নদী • বগুড়া ইউনিভার্সিটি • রেল স্টেশন ও এয়ারপোর্ট</p>
+    <div class="sv-bar-track"><div class="sv-bar-fill"></div></div>
+    <p class="sv-status" id="sv-status-text">শহর লোড হচ্ছে...</p>
+    <button id="sv-enter-btn" type="button">গেমে প্রবেশ করুন</button>
+  </div>
+
+  <!-- প্রিলোডার অটো-হাইড কন্ট্রোল -->
+  <script>
+    (function () {
+      var loader = document.getElementById('sv-preloader');
+      var enterBtn = document.getElementById('sv-enter-btn');
+      var statusText = document.getElementById('sv-status-text');
+      var closed = false;
+
+      function hideLoader() {
+        if (closed || !loader) return;
+        closed = true;
+        loader.classList.add('sv-hidden');
+        setTimeout(function () {
+          loader.style.display = 'none';
+        }, 480);
+      }
+
+      if (enterBtn) {
+        enterBtn.addEventListener('click', hideLoader);
+      }
+
+      var timer = setInterval(function () {
+        if (closed) {
+          clearInterval(timer);
+          return;
+        }
+        if (document.querySelector('canvas')) {
+          if (statusText) statusText.textContent = 'শহর প্রস্তুত!';
+          clearInterval(timer);
+          setTimeout(hideLoader, 700);
+        }
+      }, 200);
+
+      setTimeout(hideLoader, 4000);
+    })();
+  </script>
+
+  <!-- মূল গেম স্ক্রিপ্ট (Vite base: '/Bogura-City/' অনুযায়ী অটো বিল্ড হবে) -->
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
